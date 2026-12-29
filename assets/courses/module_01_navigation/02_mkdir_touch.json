@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "id": "m01_l02_mkdir_touch",
+  "moduleId": "module_01_navigation",
+  "title": "创建目录与你的第一个文件",
+  "subtitle": "学习使用 mkdir、touch 和 ls 管理你的工作区",
+  "estimatedMinutes": 5,
+  "difficulty": "beginner",
+  "commandsCovered": ["ls", "mkdir", "touch", "cd"],
+  "labConfig": {
+    "workspaceName": "m01_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m01_l02",
+      "mkdir -p ~/.termlab/labs/m01_l02",
+      "printf 'Hello Linux!\\n' > ~/.termlab/labs/m01_l02/readme.txt"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看当前目录里的文件",
+      "instruction": "先用 `ls` 命令看看当前练习目录里已经有什么文件。",
+      "commandSyntax": {
+        "command": "ls",
+        "summary": "list 的缩写，用于列出目录内容",
+        "parts": [
+          { "token": "ls", "desc": "列出当前目录下的可见文件与子目录" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "直接输入两个小写字母 ls 然后按回车即可。"
+      ],
+      "exampleCommand": "ls",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ls(\\s+.*)?$",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "readme.txt",
+            "requireZeroExit": true,
+            "failureHint": "输出中没有看到 readme.txt，请确认你在练习目录中运行了 ls。"
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["readme.txt"],
+        "caption": "ls 帮你列出了当前目录里存在的 readme.txt 文件。"
+      },
+      "successMessage": "做得好！你已经看到了预置的 readme.txt 文件。"
+    },
+    {
+      "id": "step_2",
+      "title": "创建一个新目录 (mkdir)",
+      "instruction": "使用 `mkdir` 命令在当前目录下创建一个名为 `notes` 的文件夹。",
+      "commandSyntax": {
+        "command": "mkdir notes",
+        "summary": "make directory 的缩写，用于新建目录",
+        "parts": [
+          { "token": "mkdir", "desc": "创建目录命令" },
+          { "token": "notes", "desc": "要创建的新目录名称" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "命令名和目录名之间需要一个空格。",
+        "完整命令格式为：mkdir notes"
+      ],
+      "exampleCommand": "mkdir notes",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -d {{LAB_DIR}}/notes",
+        "expectExitCode": 0,
+        "failureHint": "还没检测到 notes 目录，请检查目录名拼写（区分大小写）。"
+      },
+      "effectVisualizer": {
+        "type": "fs_tree_diff",
+        "targetPath": ".",
+        "caption": "目录树中新增了 notes/ 文件夹！"
+      },
+      "successMessage": "成功创建目录 notes！"
+    },
+    {
+      "id": "step_3",
+      "title": "进入新目录 (cd notes)",
+      "instruction": "使用 `cd notes` 进入刚才创建的文件夹。",
+      "commandSyntax": {
+        "command": "cd notes",
+        "summary": "切换到目标子目录",
+        "parts": [
+          { "token": "cd", "desc": "切换目录命令" },
+          { "token": "notes", "desc": "目标子目录" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 cd notes 后回车，观察提示符中的目录名变化。"
+      ],
+      "exampleCommand": "cd notes",
+      "verification": {
+        "type": "cwd_match",
+        "relativePath": "notes",
+        "failureHint": "当前工作目录还不是 notes，试试执行 cd notes。"
+      },
+      "effectVisualizer": {
+        "type": "path_breadcrumb",
+        "caption": "你已成功从练习根目录切换到 notes 子目录。"
+      },
+      "successMessage": "已进入 notes 目录！"
+    },
+    {
+      "id": "step_4",
+      "title": "使用 touch 创建空文件",
+      "instruction": "在 `notes` 目录中，使用 `touch` 命令创建一个名为 `day1.md` 的空文件。",
+      "commandSyntax": {
+        "command": "touch day1.md",
+        "summary": "创建空文件，或更新已有文件的修改时间",
+        "parts": [
+          { "token": "touch", "desc": "创建空文件命令" },
+          { "token": "day1.md", "desc": "文件名" }
+        ]
+      },
+      "expectedWorkingDir": "notes",
+      "hints": [
+        "确保你还在 notes 目录下，然后输入 touch day1.md。"
+      ],
+      "exampleCommand": "touch day1.md",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -f {{LAB_DIR}}/notes/day1.md",
+        "expectExitCode": 0,
+        "failureHint": "在 notes 目录下还没有找到 day1.md 文件，请检查所在目录与文件名。"
+      },
+      "effectVisualizer": {
+        "type": "fs_tree_diff",
+        "targetPath": ".",
+        "caption": "notes 目录下已经出现了一个崭新的空文件 day1.md！"
+      },
+      "successMessage": "恭喜完成本课！你已经掌握了目录查看、创建、切换与新建文件。"
+    }
+  ]
+}

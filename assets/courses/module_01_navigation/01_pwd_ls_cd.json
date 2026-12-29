@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "id": "m01_l01_pwd_ls_cd",
+  "moduleId": "module_01_navigation",
+  "title": "初识终端：定位与浏览目录",
+  "subtitle": "掌握 pwd、ls -la 与 cd，像本地文件夹一样熟悉 Linux 路径",
+  "estimatedMinutes": 4,
+  "difficulty": "beginner",
+  "commandsCovered": ["pwd", "ls", "ls -la", "cd"],
+  "labConfig": {
+    "workspaceName": "m01_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m01_l01",
+      "mkdir -p ~/.termlab/labs/m01_l01/docs ~/.termlab/labs/m01_l01/logs",
+      "printf 'TermLab 欢迎你！\\n' > ~/.termlab/labs/m01_l01/hello.txt",
+      "printf 'secret_flag=termlab_hidden\\n' > ~/.termlab/labs/m01_l01/.secret_env",
+      "printf 'Linux 目录导航笔记\\n' > ~/.termlab/labs/m01_l01/docs/guide.txt"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看当前所在路径 (pwd)",
+      "instruction": "在命令行中迷路时，第一步永远是确认自己在哪里。请输入 `pwd` 查看当前绝对路径。",
+      "commandSyntax": {
+        "command": "pwd",
+        "summary": "print working directory 的缩写，输出当前所在目录的绝对路径",
+        "parts": [
+          { "token": "pwd", "desc": "打印当前工作目录路径" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "直接输入三个小写字母 pwd 并按回车。"
+      ],
+      "exampleCommand": "pwd",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^pwd(\\s+.*)?$",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": ".termlab/labs/m01_l01",
+            "requireZeroExit": true,
+            "failureHint": "请在练习目录中执行 pwd，输出应包含 .termlab/labs/m01_l01。"
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "path_breadcrumb",
+        "caption": "你当前正位于本课专属的安全沙盒目录中。"
+      },
+      "successMessage": "太棒了！你已经学会用 pwd 确认当前位置。"
+    },
+    {
+      "id": "step_2",
+      "title": "发现隐藏文件 (ls -la)",
+      "instruction": "Linux 中以点 `.` 开头的文件默认是隐藏的。请使用 `ls -la` 查看详细信息及隐藏文件。",
+      "commandSyntax": {
+        "command": "ls -la",
+        "summary": "列出所有文件（含隐藏文件）及其详细权限、大小和修改时间",
+        "parts": [
+          { "token": "ls", "desc": "列出目录内容" },
+          { "token": "-l", "desc": "以长列表格式展示权限、属主和大小" },
+          { "token": "-a", "desc": "显示以 . 开头的隐藏文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "-l 和 -a 可以合并写成 -la 或 -al。",
+        "尝试输入 ls -la 并回车。"
+      ],
+      "exampleCommand": "ls -la",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ls\\s+(-[a-zA-Z]*a[a-zA-Z]*l|-[a-zA-Z]*l[a-zA-Z]*a|-a\\s+-l|-l\\s+-a)(\\s+.*)?$",
+            "requireZeroExit": true,
+            "failureHint": "请同时携带 -l 和 -a 参数，例如 ls -la。"
+          },
+          {
+            "type": "output_match",
+            "contains": ".secret_env",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": [".secret_env", "hello.txt", "docs"],
+        "caption": "加上 -a 后，平时看不见的隐藏文件 .secret_env 现身了！"
+      },
+      "successMessage": "成功发现了隐藏文件 .secret_env！"
+    },
+    {
+      "id": "step_3",
+      "title": "进入子目录 (cd docs)",
+      "instruction": "使用 `cd docs` 进入 `docs` 子目录。",
+      "commandSyntax": {
+        "command": "cd docs",
+        "summary": "change directory 的缩写，切换当前工作目录",
+        "parts": [
+          { "token": "cd", "desc": "切换目录命令" },
+          { "token": "docs", "desc": "要进入的子目录名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 cd docs 并回车，注意观察提示符里的目录变化。"
+      ],
+      "exampleCommand": "cd docs",
+      "verification": {
+        "type": "cwd_match",
+        "relativePath": "docs",
+        "failureHint": "当前还没进入 docs 目录，试试执行 cd docs。"
+      },
+      "effectVisualizer": {
+        "type": "path_breadcrumb",
+        "caption": "工作目录已向下进入 docs 子层级。"
+      },
+      "successMessage": "你已经进入 docs 目录！"
+    },
+    {
+      "id": "step_4",
+      "title": "返回上一级目录 (cd ..)",
+      "instruction": "`..` 代表上一级目录。请输入 `cd ..` 返回练习根目录。",
+      "commandSyntax": {
+        "command": "cd ..",
+        "summary": "切换到当前目录的父目录",
+        "parts": [
+          { "token": "cd", "desc": "切换目录命令" },
+          { "token": "..", "desc": "上级目录的固定代号" }
+        ]
+      },
+      "expectedWorkingDir": "docs",
+      "hints": [
+        "注意 cd 和两个点 .. 之间必须有空格。"
+      ],
+      "exampleCommand": "cd ..",
+      "verification": {
+        "type": "cwd_match",
+        "relativePath": ".",
+        "failureHint": "还没有回到练习根目录，试试输入 cd ..。"
+      },
+      "effectVisualizer": {
+        "type": "path_breadcrumb",
+        "caption": "成功返回上级目录，你已经掌握了基本目录穿梭！"
+      },
+      "successMessage": "恭喜完成第 1 课！pwd、ls、cd 是 Linux 世界最常用的三剑客。"
+    }
+  ]
+}

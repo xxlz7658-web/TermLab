@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "m03_l01_cat_grep_redirect",
+  "moduleId": "module_03_text",
+  "title": "文本查看、日志搜索与重定向",
+  "subtitle": "学会用 cat、grep 和 > 从日志中精准提取报错信息",
+  "estimatedMinutes": 6,
+  "difficulty": "beginner",
+  "commandsCovered": ["cat", "grep", "echo", ">"],
+  "labConfig": {
+    "workspaceName": "m03_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m03_l01",
+      "mkdir -p ~/.termlab/labs/m03_l01",
+      "printf '2026-12-01 INFO Server started on port 8080\\n2026-12-01 WARN Cache miss for user_42\\n2026-12-01 ERROR Database connection timeout\\n2026-12-01 INFO Request completed in 12ms\\n2026-12-01 ERROR Failed to load TLS cert\\n' > ~/.termlab/labs/m03_l01/app.log"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看完整日志内容 (cat)",
+      "instruction": "使用 `cat app.log` 将日志文件的全部内容打印到终端。",
+      "commandSyntax": {
+        "command": "cat app.log",
+        "summary": "concatenate 的缩写，快速查看较短文件的全部内容",
+        "parts": [
+          { "token": "cat", "desc": "读取并输出文件内容" },
+          { "token": "app.log", "desc": "目标日志文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 cat app.log 并回车。"
+      ],
+      "exampleCommand": "cat app.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^cat\\s+.*app\\.log",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "Database connection timeout",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["ERROR", "WARN", "INFO"],
+        "caption": "app.log 中混合了 INFO、WARN 和两条 ERROR 日志。"
+      },
+      "successMessage": "成功读取日志内容！"
+    },
+    {
+      "id": "step_2",
+      "title": "筛选包含 ERROR 的行 (grep)",
+      "instruction": "面对几万行日志时不能肉眼翻看。请使用 `grep` 只筛选出 `app.log` 中包含 `ERROR` 的行。",
+      "commandSyntax": {
+        "command": "grep ERROR app.log",
+        "summary": "按关键词或正则表达式搜索匹配的文本行",
+        "parts": [
+          { "token": "grep", "desc": "文本搜索命令" },
+          { "token": "ERROR", "desc": "搜索关键词（默认区分大小写）" },
+          { "token": "app.log", "desc": "要搜索的文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "格式：grep <关键词> <文件名>",
+        "输入：grep ERROR app.log"
+      ],
+      "exampleCommand": "grep ERROR app.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+.*ERROR.*app\\.log",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "Failed to load TLS cert",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["ERROR"],
+        "caption": "grep 精准过滤出了两条 ERROR 报错记录！"
+      },
+      "successMessage": "精准命中所有错误日志！"
+    },
+    {
+      "id": "step_3",
+      "title": "将筛选结果保存到新文件 (>)",
+      "instruction": "使用输出重定向 `>`，把 `grep ERROR app.log` 的结果直接写入新文件 `errors.txt`。",
+      "commandSyntax": {
+        "command": "grep ERROR app.log > errors.txt",
+        "summary": "将前一条命令的标准输出覆盖写入指定文件",
+        "parts": [
+          { "token": "grep ERROR app.log", "desc": "产生筛选结果的命令" },
+          { "token": ">", "desc": "输出重定向符（覆盖写入）" },
+          { "token": "errors.txt", "desc": "目标输出文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "利用快捷键栏上的 `>` 符号可以快速输入。",
+        "完整命令：grep ERROR app.log > errors.txt"
+      ],
+      "exampleCommand": "grep ERROR app.log > errors.txt",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -f {{LAB_DIR}}/errors.txt && grep -q 'Database connection timeout' {{LAB_DIR}}/errors.txt",
+        "expectExitCode": 0,
+        "failureHint": "errors.txt 尚未生成或未包含 ERROR 日志内容，请检查重定向符号 > 的用法。"
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "errors.txt",
+        "caption": "筛选出的错误行已自动写入 errors.txt！"
+      },
+      "successMessage": "恭喜完成本课！grep + 重定向是日常线上排障的核心利器。"
+    }
+  ]
+}

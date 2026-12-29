@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "m04_l01_chmod_script",
+  "moduleId": "module_04_permissions",
+  "title": "修改文件权限并运行脚本",
+  "subtitle": "读懂 rwx 权限矩阵，使用 chmod +x 让 Shell 脚本跑起来",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "commandsCovered": ["ls -l", "chmod", "./script.sh"],
+  "labConfig": {
+    "workspaceName": "m04_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m04_l01",
+      "mkdir -p ~/.termlab/labs/m04_l01",
+      "printf '#!/bin/sh\\necho \"TermLab Script Executed Successfully!\"\\n' > ~/.termlab/labs/m04_l01/hello.sh",
+      "chmod 644 ~/.termlab/labs/m04_l01/hello.sh"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看脚本当前权限 (ls -l)",
+      "instruction": "目录中有一个 `hello.sh` 脚本。先用 `ls -l hello.sh` 查看它当前的权限位（目前没有 `x` 执行权限）。",
+      "commandSyntax": {
+        "command": "ls -l hello.sh",
+        "summary": "查看单个文件的详细权限、属主和大小",
+        "parts": [
+          { "token": "ls -l", "desc": "以长列表展示文件属性" },
+          { "token": "hello.sh", "desc": "目标脚本文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 ls -l hello.sh（或 ls -l）并回车。"
+      ],
+      "exampleCommand": "ls -l hello.sh",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ls\\s+-[a-zA-Z]*l",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "hello.sh",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "permission_matrix",
+        "targetPath": "hello.sh",
+        "caption": "目前 hello.sh 权限为 644（rw-r--r--），所有角色都没有执行权限 x。"
+      },
+      "successMessage": "看清了！当前权限缺少可执行位 x。"
+    },
+    {
+      "id": "step_2",
+      "title": "赋予可执行权限 (chmod)",
+      "instruction": "使用 `chmod +x hello.sh`（或 `chmod 755 hello.sh`）给脚本添加执行权限。",
+      "commandSyntax": {
+        "command": "chmod +x hello.sh",
+        "summary": "change mode 的缩写，修改文件的读/写/执行权限",
+        "parts": [
+          { "token": "chmod", "desc": "修改权限命令" },
+          { "token": "+x", "desc": "添加可执行(execute)权限，也可用数字 755" },
+          { "token": "hello.sh", "desc": "目标文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "可以使用符号法：chmod +x hello.sh，或八进制法：chmod 755 hello.sh。"
+      ],
+      "exampleCommand": "chmod +x hello.sh",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^chmod\\s+",
+            "requireZeroExit": true
+          },
+          {
+            "type": "remote_probe",
+            "probeCommand": "test -x {{LAB_DIR}}/hello.sh",
+            "expectExitCode": 0,
+            "failureHint": "hello.sh 还没有获得可执行权限，请执行 chmod +x hello.sh。"
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "permission_matrix",
+        "targetPath": "hello.sh",
+        "caption": "权限矩阵中的「执行 (x)」位已点亮！"
+      },
+      "successMessage": "太赞了！hello.sh 现在已经具备可执行权限。"
+    },
+    {
+      "id": "step_3",
+      "title": "运行你的脚本 (./hello.sh)",
+      "instruction": "在 Linux 中运行当前目录下的脚本需要加上 `./` 前缀。请执行 `./hello.sh`。",
+      "commandSyntax": {
+        "command": "./hello.sh",
+        "summary": "明确告诉 Shell 执行当前目录下的脚本文件",
+        "parts": [
+          { "token": "./", "desc": "表示当前目录（出于安全，Linux 默认不从当前目录查找命令）" },
+          { "token": "hello.sh", "desc": "可执行脚本名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 ./hello.sh 并回车。"
+      ],
+      "exampleCommand": "./hello.sh",
+      "verification": {
+        "type": "output_match",
+        "contains": "TermLab Script Executed Successfully!",
+        "requireZeroExit": true,
+        "failureHint": "未看到脚本输出，请确认执行了 ./hello.sh。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["TermLab Script Executed Successfully!"],
+        "caption": "脚本成功运行并输出了欢迎语！"
+      },
+      "successMessage": "恭喜完成权限管理课程！你已经理解了 rwx 权限和脚本执行原理。"
+    }
+  ]
+}

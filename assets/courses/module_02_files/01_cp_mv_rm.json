@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "id": "m02_l01_cp_mv_rm",
+  "moduleId": "module_02_files",
+  "title": "复制、移动与安全删除",
+  "subtitle": "通过 cp、mv、rm 操作文件，并观察目录树实时变化",
+  "estimatedMinutes": 6,
+  "difficulty": "beginner",
+  "commandsCovered": ["cp", "mv", "rm"],
+  "labConfig": {
+    "workspaceName": "m02_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m02_l01",
+      "mkdir -p ~/.termlab/labs/m02_l01/backup",
+      "printf 'port=8080\\nenv=prod\\n' > ~/.termlab/labs/m02_l01/app.conf",
+      "printf 'temp cache data\\n' > ~/.termlab/labs/m02_l01/temp.tmp"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "备份配置文件 (cp)",
+      "instruction": "使用 `cp` 将 `app.conf` 复制一份到 `backup/` 目录中（保持原文件名或命名为 `app.conf.bak` 均可）。",
+      "commandSyntax": {
+        "command": "cp app.conf backup/",
+        "summary": "copy 的缩写，复制文件或目录",
+        "parts": [
+          { "token": "cp", "desc": "复制命令" },
+          { "token": "app.conf", "desc": "源文件路径" },
+          { "token": "backup/", "desc": "目标目录路径" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "格式为：cp <源文件> <目标路径>",
+        "可以输入：cp app.conf backup/"
+      ],
+      "exampleCommand": "cp app.conf backup/",
+      "verification": {
+        "type": "composite",
+        "operator": "any",
+        "rules": [
+          {
+            "type": "remote_probe",
+            "probeCommand": "test -f {{LAB_DIR}}/backup/app.conf",
+            "expectExitCode": 0
+          },
+          {
+            "type": "remote_probe",
+            "probeCommand": "test -f {{LAB_DIR}}/backup/app.conf.bak",
+            "expectExitCode": 0
+          }
+        ],
+        "failureHint": "还没有在 backup/ 目录里检测到复制出的配置文件，试试 cp app.conf backup/。"
+      },
+      "effectVisualizer": {
+        "type": "fs_tree_diff",
+        "targetPath": ".",
+        "caption": "原文件保留不变，backup/ 目录中多了一份完整拷贝。"
+      },
+      "successMessage": "配置文件备份成功！"
+    },
+    {
+      "id": "step_2",
+      "title": "重命名文件 (mv)",
+      "instruction": "在 Linux 中，`mv` 既可以移动文件也可以重命名。请把 `app.conf` 重命名为 `server.conf`。",
+      "commandSyntax": {
+        "command": "mv app.conf server.conf",
+        "summary": "move 的缩写，移动文件位置或重命名",
+        "parts": [
+          { "token": "mv", "desc": "移动/重命名命令" },
+          { "token": "app.conf", "desc": "原文件名" },
+          { "token": "server.conf", "desc": "新文件名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "在同一目录下 mv 旧名 新名，就是重命名操作。",
+        "输入：mv app.conf server.conf"
+      ],
+      "exampleCommand": "mv app.conf server.conf",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "remote_probe",
+            "probeCommand": "test -f {{LAB_DIR}}/server.conf",
+            "expectExitCode": 0,
+            "failureHint": "还没有找到 server.conf 文件。"
+          },
+          {
+            "type": "remote_probe",
+            "probeCommand": "test ! -e {{LAB_DIR}}/app.conf",
+            "expectExitCode": 0,
+            "failureHint": "app.conf 依然存在，看起来你是用了 cp 而不是 mv。"
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "fs_tree_diff",
+        "targetPath": ".",
+        "caption": "app.conf 被移除，新的名称 server.conf 出现！"
+      },
+      "successMessage": "重命名完成！"
+    },
+    {
+      "id": "step_3",
+      "title": "删除临时文件 (rm)",
+      "instruction": "使用 `rm` 删除不再需要的临时文件 `temp.tmp`。（提示：Linux 命令行删除不会进回收站，请务必看清文件名！）",
+      "commandSyntax": {
+        "command": "rm temp.tmp",
+        "summary": "remove 的缩写，永久删除指定文件",
+        "parts": [
+          { "token": "rm", "desc": "删除文件命令" },
+          { "token": "temp.tmp", "desc": "要删除的目标文件名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 rm temp.tmp 并回车。"
+      ],
+      "exampleCommand": "rm temp.tmp",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test ! -e {{LAB_DIR}}/temp.tmp",
+        "expectExitCode": 0,
+        "failureHint": "temp.tmp 文件仍然存在，试试执行 rm temp.tmp。"
+      },
+      "effectVisualizer": {
+        "type": "fs_tree_diff",
+        "targetPath": ".",
+        "caption": "temp.tmp 已从目录树中彻底清除。"
+      },
+      "successMessage": "恭喜完成本课！你已经熟练掌握 cp、mv、rm 文件管理三件套。"
+    }
+  ]
+}

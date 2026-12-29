@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "m05_l01_df_free_ps",
+  "moduleId": "module_05_system",
+  "title": "服务器健康体检：磁盘、内存与进程",
+  "subtitle": "学会用 df、free、ps 快速排查服务器资源占用情况",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "commandsCovered": ["df -h", "free -h", "ps"],
+  "labConfig": {
+    "workspaceName": "m05_l01",
+    "setupCommands": [
+      "mkdir -p ~/.termlab/labs/m05_l01"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "检查磁盘剩余空间 (df -h)",
+      "instruction": "服务器磁盘满了会导致数据库和服务崩溃。请执行 `df -h` 以人类可读单位（GB/MB）查看磁盘使用率。",
+      "commandSyntax": {
+        "command": "df -h",
+        "summary": "disk free 的缩写，查看各挂载分区的容量与剩余空间",
+        "parts": [
+          { "token": "df", "desc": "查看磁盘空间" },
+          { "token": "-h", "desc": "human-readable，自动换算为 K/M/G 单位" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 df -h 并回车。"
+      ],
+      "exampleCommand": "df -h",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^df\\s+.*-h",
+            "requireZeroExit": true,
+            "failureHint": "请加上 -h 参数让容量更易读：df -h。"
+          },
+          {
+            "type": "output_match",
+            "regex": "Filesystem|Mounted|%",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["%", "Avail", "Use%", "/"],
+        "caption": "重点关注根目录 `/` 所在行的 Use% 使用率，建议长期保持在 80% 以下。"
+      },
+      "successMessage": "已成功查看服务器磁盘空间！"
+    },
+    {
+      "id": "step_2",
+      "title": "查看内存使用情况 (free -h)",
+      "instruction": "接下来使用 `free -h`（如果使用精简版 Alpine 可用 `free -m`）查看物理内存与 Swap 占用。",
+      "commandSyntax": {
+        "command": "free -h",
+        "summary": "查看系统总内存、已用内存、缓存及可用内存",
+        "parts": [
+          { "token": "free", "desc": "内存状态查询命令" },
+          { "token": "-h", "desc": "以易读单位展示（G/M）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 free -h 并回车。"
+      ],
+      "exampleCommand": "free -h",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^free(\\s+.*)?$",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "regex": "Mem:|total",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Mem:", "available", "Swap:"],
+        "caption": "看内存剩余时主要看 available 列，因为 Linux 会合理利用空闲内存做缓存。"
+      },
+      "successMessage": "已获取内存体检报告！"
+    },
+    {
+      "id": "step_3",
+      "title": "查看当前运行进程 (ps)",
+      "instruction": "使用 `ps aux`（或 `ps -ef`）查看服务器上正在运行的进程列表。",
+      "commandSyntax": {
+        "command": "ps aux",
+        "summary": "process status 的缩写，列出当前系统进程快照",
+        "parts": [
+          { "token": "ps", "desc": "进程状态命令" },
+          { "token": "aux", "desc": "显示所有用户的进程及 CPU/内存占比" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 ps aux 或 ps -ef 均可。"
+      ],
+      "exampleCommand": "ps aux",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ps(\\s+.*)?$",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "regex": "PID|COMMAND|CMD",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["PID", "CPU", "MEM", "sshd", "bash"],
+        "caption": "PID 是每个进程的唯一编号，排查占用高或需要停止服务时都会用到它。"
+      },
+      "successMessage": "恭喜完成系统体检课程！你现在已经具备基础服务器巡检能力。"
+    }
+  ]
+}

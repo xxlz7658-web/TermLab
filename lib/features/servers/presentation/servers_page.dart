@@ -107,6 +107,7 @@ class ServersPage extends ConsumerWidget {
     if (!context.mounted) return;
     showDialog<void>(
       context: context,
+      useRootNavigator: true,
       barrierDismissible: false,
       builder: (_) => const AlertDialog(
         content: Row(
@@ -139,7 +140,7 @@ class ServersPage extends ConsumerWidget {
       await transport.disconnect();
 
       if (!context.mounted) return;
-      Navigator.of(context).pop(); // close loading
+      Navigator.of(context, rootNavigator: true).pop(); // close loading
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -186,7 +187,7 @@ class ServersPage extends ConsumerWidget {
     } catch (e) {
       await transport.disconnect();
       if (!context.mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppTheme.accentRed,

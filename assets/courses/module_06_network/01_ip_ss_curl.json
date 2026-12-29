@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "id": "m06_l01_ip_ss_curl",
+  "moduleId": "module_06_network",
+  "title": "网络地址、端口监听与连通性诊断",
+  "subtitle": "掌握 hostname -I、ss -tuln 与 ping / curl 常用参数排查网络问题",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["hostname -I", "ss -tuln", "ping -c", "curl -I"],
+  "labConfig": {
+    "workspaceName": "m06_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m06_l01",
+      "mkdir -p ~/.termlab/labs/m06_l01"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "快速查看本机 IP 地址 (hostname -I)",
+      "instruction": "想快速知道服务器当前所有网卡的 IP 地址（不带多余干扰信息），执行 `hostname -I`（或 `ip a`）。",
+      "commandSyntax": {
+        "command": "hostname -I",
+        "summary": "列出主机当前所有非回环 IP 地址",
+        "parts": [
+          { "token": "hostname", "desc": "查看主机名" },
+          { "token": "-I", "desc": "大写 -I，输出全部网卡 IP 地址" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "注意是大写字母 -I。",
+        "输入：hostname -I"
+      ],
+      "exampleCommand": "hostname -I",
+      "verification": {
+        "type": "command_match",
+        "pattern": "^(hostname\\s+-I|ip\\s+(a|addr)(\\s+show)?)$",
+        "requireZeroExit": true,
+        "failureHint": "请执行 hostname -I 或 ip a 查看服务器 IP。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["10.", "172.", "192.168."],
+        "caption": "已快速获取本机网卡 IP 地址！"
+      },
+      "successMessage": "本机 IP 一目了然！"
+    },
+    {
+      "id": "step_2",
+      "title": "查看正在监听的端口 (ss -tuln)",
+      "instruction": "服务起不来或端口冲突时，用 `ss -tuln`（现代版 `netstat`）查看所有正在监听的 TCP/UDP 端口。",
+      "commandSyntax": {
+        "command": "ss -tuln",
+        "summary": "列出所有监听中的 TCP/UDP 端口并以数字显示端口号",
+        "parts": [
+          { "token": "ss", "desc": "socket statistics，高速网络连接查看工具" },
+          { "token": "-t / -u", "desc": "分别显示 TCP 和 UDP 套接字" },
+          { "token": "-l", "desc": "listening，仅显示处于监听状态的端口" },
+          { "token": "-n", "desc": "numeric，直接显示数字端口（如 22、80）不做域名解析" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：ss -tuln"
+      ],
+      "exampleCommand": "ss -tuln",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^(ss|netstat)\\s+-[a-zA-Z]*l[a-zA-Z]*",
+            "requireZeroExit": true,
+            "failureHint": "请执行 ss -tuln 查看当前监听的端口。"
+          },
+          {
+            "type": "output_match",
+            "contains": "LISTEN",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["LISTEN", ":22", "0.0.0.0", "127.0.0.1"],
+        "caption": "你能看到 22 (SSH) 等正在监听的端口！加上 -p（ss -tulnp）还能看到对应进程。"
+      },
+      "successMessage": "端口排查技能解锁！"
+    },
+    {
+      "id": "step_3",
+      "title": "限定次数的连通性测试 (ping -c 3)",
+      "instruction": "Linux 下的 `ping` 默认会无限发包，必须学会加 `-c` 指定发包次数。请执行 `ping -c 3 127.0.0.1` 测试本机回环延迟。",
+      "commandSyntax": {
+        "command": "ping -c 3 127.0.0.1",
+        "summary": "向目标发送指定次数 ICMP 探测包并统计丢包率与往返延迟",
+        "parts": [
+          { "token": "ping", "desc": "网络连通性与延迟探测工具" },
+          { "token": "-c 3", "desc": "count，发送 3 个探测包后自动停止" },
+          { "token": "127.0.0.1", "desc": "本机回环地址（localhost）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "千万记住加 -c 3，否则会一直刷屏（需要 Ctrl+C 中断）。",
+        "输入：ping -c 3 127.0.0.1"
+      ],
+      "exampleCommand": "ping -c 3 127.0.0.1",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ping\\s+.*-c\\s*[1-9]\\d*\\s+\\S+",
+            "requireZeroExit": true,
+            "failureHint": "请使用 -c 参数指定发包次数，例如 ping -c 3 127.0.0.1。"
+          },
+          {
+            "type": "output_match",
+            "contains": "127.0.0.1",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["0% packet loss", "127.0.0.1", "rtt"],
+        "caption": "3 个探测包全部收到回复，丢包率 0%！"
+      },
+      "successMessage": "恭喜完成网络排查第一课！日常调试 HTTP 接口还常用 curl -I 查看响应头。"
+    }
+  ]
+}

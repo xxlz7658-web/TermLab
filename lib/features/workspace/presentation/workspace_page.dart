@@ -17,6 +17,7 @@ import 'package:termlab/features/workspace/domain/models/lesson_models.dart';
 import 'package:termlab/features/workspace/domain/tutorial_engine.dart';
 import 'package:termlab/features/workspace/presentation/widgets/effect_visualizer_card.dart';
 import 'package:termlab/features/workspace/presentation/widgets/linux_accessory_keyboard.dart';
+import 'package:termlab/features/workspace/presentation/widgets/mobile_terminal_input.dart';
 import 'package:uuid/uuid.dart';
 import 'package:xterm/xterm.dart';
 
@@ -40,6 +41,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
     with WidgetsBindingObserver {
   late final Terminal _terminal;
   late final TerminalController _terminalController;
+  late final FocusNode _terminalFocusNode;
   final ShellIntegrationParser _shellParser = ShellIntegrationParser();
 
   SshTransport? _transport;
@@ -58,6 +60,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
   double _splitRatio = 0.42;
   bool _ctrlActive = false;
   bool _shellReady = false;
+  Completer<void>? _shellReadyCompleter;
   final StringBuffer _pendingLineBuffer = StringBuffer();
   final Stopwatch _sessionStopwatch = Stopwatch();
 
@@ -67,6 +70,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
     WidgetsBinding.instance.addObserver(this);
     _terminal = Terminal(maxLines: 2000);
     _terminalController = TerminalController();
+    _terminalFocusNode = FocusNode();
     _terminal.onOutput = _handleTerminalOutput;
     _terminal.onResize = (w, h, pw, ph) {
       _shell?.resize(w, h);
@@ -80,6 +84,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
     WidgetsBinding.instance.removeObserver(this);
     _sessionStopwatch.stop();
     unawaited(_teardownConnection());
+    _terminalFocusNode.dispose();
     _terminalController.dispose();
     super.dispose();
   }
@@ -235,13 +240,19 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
         }),
       );
 
-      // Inject lightweight OSC 633 shell integration & compact mobile PS1.
-      _shellParser.resetOutputBuffer();
+      // Suppress login banners / MOTD / init-script echo until READY sentinel arrives.
+      _shellParser.expectReadySignal();
+      _shellReadyCompleter = Completer<void>();
       shell.writeString('${ShellIntegrationParser.buildInitScript(targetDir)}\n');
 
-      // Give init script a brief window before enabling verification triggers.
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      _shellReady = true;
+      // Wait for READY signal (with a 3s fallback for non-standard shells).
+      await _shellReadyCompleter!.future.timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {
+          _shellParser.stopSuppressing();
+          _shellReady = true;
+        },
+      );
 
       if (!mounted) return;
       setState(() => _connState = _ConnectionBadgeState.connected);
@@ -279,6 +290,19 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
   void _onPtyBytes(List<int> bytes) {
     final decoded = utf8.decode(bytes, allowMalformed: true);
     final parsed = _shellParser.feed(decoded);
+
+    if (parsed.readySignalReceived) {
+      _shellReady = true;
+      if (_shellReadyCompleter != null && !_shellReadyCompleter!.isCompleted) {
+        _shellReadyCompleter!.complete();
+      }
+      _terminal.write('\x1b[2J\x1b[H');
+      if (_server != null) {
+        _terminal.write(
+          '\x1b[32m✓ 已连接 ${_server!.username}@${_server!.host}\x1b[0m\r\n',
+        );
+      }
+    }
 
     if (parsed.displayOutput.isNotEmpty) {
       _terminal.write(parsed.displayOutput);
@@ -319,7 +343,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
     final shell = _shell;
     if (shell == null) return;
 
-    var outgoing = data;
+    var outgoing = data.replaceAll('\r\n', '\r').replaceAll('\n', '\r');
     // Apply sticky Ctrl modifier from mobile accessory keyboard.
     if (_ctrlActive && outgoing.length == 1) {
       final code = outgoing.toUpperCase().codeUnitAt(0);
@@ -756,16 +780,23 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage>
               Expanded(
                 child: Container(
                   color: AppTheme.terminalBg,
-                  child: TerminalView(
-                    _terminal,
-                    controller: _terminalController,
-                    theme: AppTheme.tokyoNightTerminalTheme,
-                    textStyle: TerminalStyle(
-                      fontSize: fontSize,
-                      fontFamily: 'monospace',
-                    ),
+                  child: MobileTerminalInput(
+                    terminal: _terminal,
+                    focusNode: _terminalFocusNode,
                     autofocus: true,
-                    padding: const EdgeInsets.all(8),
+                    child: TerminalView(
+                      _terminal,
+                      controller: _terminalController,
+                      focusNode: _terminalFocusNode,
+                      theme: AppTheme.tokyoNightTerminalTheme,
+                      textStyle: TerminalStyle(
+                        fontSize: fontSize,
+                        fontFamily: 'monospace',
+                      ),
+                      hardwareKeyboardOnly: true,
+                      autofocus: true,
+                      padding: const EdgeInsets.all(8),
+                    ),
                   ),
                 ),
               ),

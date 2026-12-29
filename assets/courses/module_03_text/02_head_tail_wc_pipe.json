@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "id": "m03_l02_head_tail_wc_pipe",
+  "moduleId": "module_03_text",
+  "title": "日志切片、行数统计与管道组合",
+  "subtitle": "掌握 head -n、tail -n、wc -l、管道符 | 与追加重定向 >>",
+  "estimatedMinutes": 6,
+  "difficulty": "beginner",
+  "commandsCovered": ["head -n", "tail -n", "wc -l", "|", ">>"],
+  "labConfig": {
+    "workspaceName": "m03_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m03_l02",
+      "mkdir -p ~/.termlab/labs/m03_l02",
+      "printf 'line01 INFO boot\\nline02 INFO init\\nline03 WARN slow_query\\nline04 INFO ok\\nline05 ERROR timeout\\nline06 INFO ok\\nline07 INFO ok\\nline08 WARN retry\\nline09 ERROR crash\\nline10 INFO recovered\\n' > ~/.termlab/labs/m03_l02/server.log"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看文件前 3 行 (head -n 3)",
+      "instruction": "大文件不要直接 `cat`，先用 `head -n 3 server.log` 查看前 3 行结构。",
+      "commandSyntax": {
+        "command": "head -n 3 server.log",
+        "summary": "输出文件开头指定行数（默认 10 行）",
+        "parts": [
+          { "token": "head", "desc": "查看文件头部内容" },
+          { "token": "-n 3", "desc": "指定显示前 3 行（也可简写 -3）" },
+          { "token": "server.log", "desc": "目标文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：head -n 3 server.log"
+      ],
+      "exampleCommand": "head -n 3 server.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^head\\s+(-n\\s*3|-3)\\s+server\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请使用 head -n 3 server.log 查看前 3 行。"
+          },
+          {
+            "type": "output_match",
+            "contains": "line03 WARN slow_query",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["line01", "line02", "line03"],
+        "caption": "head -n 3 只读取了文件最前面的 3 行。"
+      },
+      "successMessage": "干得漂亮！"
+    },
+    {
+      "id": "step_2",
+      "title": "查看文件末尾 3 行 (tail -n 3)",
+      "instruction": "查看最新日志最常用 `tail`（实时追踪则是 `tail -f`）。请执行 `tail -n 3 server.log` 查看最后 3 行。",
+      "commandSyntax": {
+        "command": "tail -n 3 server.log",
+        "summary": "输出文件末尾指定行数（-f 可持续实时追踪新增日志）",
+        "parts": [
+          { "token": "tail", "desc": "查看文件尾部内容" },
+          { "token": "-n 3", "desc": "指定显示最后 3 行" },
+          { "token": "server.log", "desc": "目标文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：tail -n 3 server.log"
+      ],
+      "exampleCommand": "tail -n 3 server.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^tail\\s+(-n\\s*3|-3)\\s+server\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请执行 tail -n 3 server.log 查看末尾 3 行。"
+          },
+          {
+            "type": "output_match",
+            "contains": "line10 INFO recovered",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["line08", "line09", "line10"],
+        "caption": "快速定位到了最新写入的 3 条日志！"
+      },
+      "successMessage": "成功读取末尾日志！"
+    },
+    {
+      "id": "step_3",
+      "title": "管道组合统计报错条数 (grep | wc -l)",
+      "instruction": "管道符 `|` 把前一条命令的输出直接送给下一条命令作为输入。请执行 `grep ERROR server.log | wc -l` 统计 ERROR 行数。",
+      "commandSyntax": {
+        "command": "grep ERROR server.log | wc -l",
+        "summary": "先筛选 ERROR 行，再通过管道交给 wc -l 统计总行数",
+        "parts": [
+          { "token": "grep ERROR server.log", "desc": "筛选包含 ERROR 的行" },
+          { "token": "|", "desc": "管道符，连接标准输出到下一条命令的标准输入" },
+          { "token": "wc -l", "desc": "word count，-l 参数只统计行数" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "快捷键栏里有 `|` 符号可以直接点。",
+        "输入：grep ERROR server.log | wc -l"
+      ],
+      "exampleCommand": "grep ERROR server.log | wc -l",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+.*ERROR.*\\|\\s*wc\\s+-l",
+            "requireZeroExit": true,
+            "failureHint": "请使用管道组合：grep ERROR server.log | wc -l。"
+          },
+          {
+            "type": "output_match",
+            "contains": "2",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["2"],
+        "caption": "管道组合一步算出 server.log 中共有 2 条 ERROR！"
+      },
+      "successMessage": "管道是 Linux 最具威力的设计哲学之一！"
+    },
+    {
+      "id": "step_4",
+      "title": "追加写入文件 (>>)",
+      "instruction": "单箭头 `>` 会覆盖原文件，双箭头 `>>` 则是追加到末尾。请执行 `echo \"line11 INFO manual_check\" >> server.log` 追加一行日志。",
+      "commandSyntax": {
+        "command": "echo \"line11 INFO manual_check\" >> server.log",
+        "summary": "将文本追加写入到文件末尾，保留原有内容",
+        "parts": [
+          { "token": "echo", "desc": "输出字符串" },
+          { "token": ">>", "desc": "追加重定向（不会清空原文件）" },
+          { "token": "server.log", "desc": "追加写入的目标文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "注意是两个大于号 >>，不要写成单个 >。",
+        "输入：echo \"line11 INFO manual_check\" >> server.log"
+      ],
+      "exampleCommand": "echo \"line11 INFO manual_check\" >> server.log",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "grep -q 'line01 INFO boot' {{LAB_DIR}}/server.log && grep -q 'line11 INFO manual_check' {{LAB_DIR}}/server.log",
+        "expectExitCode": 0,
+        "failureHint": "请确保使用 >> 追加而不是 > 覆盖，原内容 line01 与新内容 line11 都应存在。"
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "server.log",
+        "caption": "第 11 行已安全追加到 server.log 末尾，原有 10 行完好无损！"
+      },
+      "successMessage": "恭喜完成本课！记住 > 覆盖、>> 追加，避免误清空配置文件。"
+    }
+  ]
+}

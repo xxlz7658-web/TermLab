@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "id": "m05_l02_ps_kill_uptime",
+  "moduleId": "module_05_system",
+  "title": "内核信息、负载排查与进程管理",
+  "subtitle": "掌握 uname -a、uptime、ps aux 过滤，以及后台运行 (&) 与终止进程 (kill)",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["uname -a", "uptime", "ps aux", "&", "kill"],
+  "labConfig": {
+    "workspaceName": "m05_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m05_l02",
+      "mkdir -p ~/.termlab/labs/m05_l02"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看系统内核与架构 (uname -a)",
+      "instruction": "下载二进制软件前，需要确认服务器是 `x86_64` 还是 `aarch64` 以及内核版本。请执行 `uname -a`。",
+      "commandSyntax": {
+        "command": "uname -a",
+        "summary": "输出操作系统、主机名、内核版本与 CPU 架构等全部信息",
+        "parts": [
+          { "token": "uname", "desc": "Unix name，打印系统信息" },
+          { "token": "-a", "desc": "all，显示全部字段（-m 仅看架构，-r 仅看内核版本）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：uname -a"
+      ],
+      "exampleCommand": "uname -a",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^uname\\s+.*-a",
+            "requireZeroExit": true,
+            "failureHint": "请执行 uname -a 查看完整内核和架构信息。"
+          },
+          {
+            "type": "output_match",
+            "contains": "Linux",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Linux", "x86_64", "aarch64", "arm64"],
+        "caption": "一眼看清内核版本和 CPU 架构，再也不会下错安装包！"
+      },
+      "successMessage": "系统内核与架构已获取！"
+    },
+    {
+      "id": "step_2",
+      "title": "查看运行时间与系统负载 (uptime)",
+      "instruction": "服务器卡顿时，先用 `uptime` 看一眼最近 1/5/15 分钟的平均负载（load average）。请执行 `uptime`。",
+      "commandSyntax": {
+        "command": "uptime",
+        "summary": "显示系统已连续运行时长、登录用户数与 1/5/15 分钟平均负载",
+        "parts": [
+          { "token": "uptime", "desc": "查看系统运行时长与负载均值" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "直接输入 uptime 并回车。"
+      ],
+      "exampleCommand": "uptime",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^uptime(\\s+.*)?$",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "load average",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["up", "load average"],
+        "caption": "三个 load average 数值若持续高于 CPU 核心数，说明系统正处于高负载！"
+      },
+      "successMessage": "负载体检完成！"
+    },
+    {
+      "id": "step_3",
+      "title": "启动后台任务并记录 PID (&)",
+      "instruction": "在命令末尾加 `&` 可让任务转入后台运行。请启动一个后台休眠进程并记录 PID：`sleep 300 & echo $! > demo.pid`。",
+      "commandSyntax": {
+        "command": "sleep 300 & echo $! > demo.pid",
+        "summary": "后台运行 sleep 300，并用 $! 获取其进程号 PID 写入文件",
+        "parts": [
+          { "token": "sleep 300 &", "desc": "在后台运行 300 秒休眠进程" },
+          { "token": "$!", "desc": "Shell 内置变量，表示刚启动的后台进程 PID" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sleep 300 & echo $! > demo.pid"
+      ],
+      "exampleCommand": "sleep 300 & echo $! > demo.pid",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -s {{LAB_DIR}}/demo.pid && kill -0 $(cat {{LAB_DIR}}/demo.pid)",
+        "expectExitCode": 0,
+        "failureHint": "未检测到运行中的后台进程与 demo.pid，请执行 sleep 300 & echo $! > demo.pid。"
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "demo.pid",
+        "caption": "后台任务已启动，它的进程号（PID）已记录在 demo.pid 中！"
+      },
+      "successMessage": "后台进程已启动！下一步我们优雅终止它。"
+    },
+    {
+      "id": "step_4",
+      "title": "终止指定后台进程 (kill)",
+      "instruction": "使用 `kill` 发送默认终止信号（SIGTERM，15；强制杀掉才是 `kill -9`）。请执行 `kill $(cat demo.pid)` 结束刚才的休眠进程。",
+      "commandSyntax": {
+        "command": "kill $(cat demo.pid)",
+        "summary": "向指定 PID 发送终止信号以结束进程",
+        "parts": [
+          { "token": "kill", "desc": "向进程发送信号（默认 SIGTERM，允许进程清理后退出）" },
+          { "token": "$(cat demo.pid)", "desc": "命令替换，自动把 demo.pid 里的 PID 填作参数" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：kill $(cat demo.pid)"
+      ],
+      "exampleCommand": "kill $(cat demo.pid)",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -s {{LAB_DIR}}/demo.pid && ! kill -0 $(cat {{LAB_DIR}}/demo.pid) 2>/dev/null",
+        "expectExitCode": 0,
+        "failureHint": "该后台进程仍在运行，请执行 kill $(cat demo.pid) 终止它。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Terminated", "kill"],
+        "caption": "后台进程已优雅终止！提示：优先用普通 kill，卡死无响应时再用 kill -9。"
+      },
+      "successMessage": "恭喜完成本课！你已经掌握了系统状态与进程生命周期管理。"
+    }
+  ]
+}

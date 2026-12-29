@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "id": "m03_l03_grep_flags_sort_uniq",
+  "moduleId": "module_03_text",
+  "title": "grep 进阶参数与 sort / uniq 去重统计",
+  "subtitle": "掌握 grep -i / -n / -v / -r 参数，并用 sort | uniq -c 统计高频条目",
+  "estimatedMinutes": 7,
+  "difficulty": "intermediate",
+  "commandsCovered": ["grep -in", "grep -v", "grep -rn", "sort", "uniq -c"],
+  "labConfig": {
+    "workspaceName": "m03_l03",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m03_l03",
+      "mkdir -p ~/.termlab/labs/m03_l03/conf",
+      "printf 'Error: disk full\\ninfo: ok\\nERROR: db down\\ndebug: trace\\nwarning: high cpu\\n' > ~/.termlab/labs/m03_l03/mixed.log",
+      "printf 'port=8080\\n# comment line\\nmode=prod\\n' > ~/.termlab/labs/m03_l03/conf/app.ini",
+      "printf '10.0.0.1\\n10.0.0.2\\n10.0.0.1\\n10.0.0.3\\n10.0.0.1\\n10.0.0.2\\n' > ~/.termlab/labs/m03_l03/ips.txt"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "忽略大小写并显示行号 (grep -in)",
+      "instruction": "`mixed.log` 中同时有 `Error` 和 `ERROR`。请使用 `-i`（忽略大小写）和 `-n`（显示行号）：`grep -in error mixed.log`。",
+      "commandSyntax": {
+        "command": "grep -in error mixed.log",
+        "summary": "忽略大小写匹配关键词，并在每行前标注行号",
+        "parts": [
+          { "token": "-i", "desc": "ignore-case，忽略字母大小写" },
+          { "token": "-n", "desc": "line-number，显示匹配行在文件中的行号" },
+          { "token": "error", "desc": "搜索词" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：grep -in error mixed.log"
+      ],
+      "exampleCommand": "grep -in error mixed.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+(-[a-zA-Z]*i[a-zA-Z]*n|-[a-zA-Z]*n[a-zA-Z]*i|-i\\s+-n|-n\\s+-i)\\s+.*mixed\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请同时使用 -i 和 -n 参数，例如 grep -in error mixed.log。"
+          },
+          {
+            "type": "output_match",
+            "contains": "3:ERROR",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["1:Error", "3:ERROR"],
+        "caption": "第 1 行和第 3 行的不同大小写都被精准命中并标出了行号！"
+      },
+      "successMessage": "grep -in 是日常查日志最常用的组合参数！"
+    },
+    {
+      "id": "step_2",
+      "title": "反向过滤排除干扰行 (grep -v)",
+      "instruction": "想排除 `debug` 噪音行时，使用 `-v` 反向匹配。请执行 `grep -v debug mixed.log`。",
+      "commandSyntax": {
+        "command": "grep -v debug mixed.log",
+        "summary": "反选输出所有不包含指定关键词的行",
+        "parts": [
+          { "token": "-v", "desc": "invert-match，反向排除匹配行" },
+          { "token": "debug", "desc": "要过滤排除的关键词" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：grep -v debug mixed.log"
+      ],
+      "exampleCommand": "grep -v debug mixed.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+.*-v.*debug.*mixed\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请使用 grep -v debug mixed.log 排除 debug 行。"
+          },
+          {
+            "type": "output_match",
+            "contains": "warning: high cpu",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Error", "ERROR", "warning"],
+        "caption": "debug 行已被过滤掉，常见用法还有 grep -v '^#' 排除配置文件注释！"
+      },
+      "successMessage": "反向过滤掌握！"
+    },
+    {
+      "id": "step_3",
+      "title": "递归搜索整个目录 (grep -rn)",
+      "instruction": "不知道某个配置项在哪个文件里？使用 `-r` 递归搜索目录。请执行 `grep -rn port .` 查找 `port` 所在文件与行号。",
+      "commandSyntax": {
+        "command": "grep -rn port .",
+        "summary": "递归搜索当前目录及子目录下所有文件，输出文件名与行号",
+        "parts": [
+          { "token": "-r", "desc": "recursive，递归遍历子目录" },
+          { "token": "-n", "desc": "显示行号" },
+          { "token": "port", "desc": "搜索关键词" },
+          { "token": ".", "desc": "当前目录" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：grep -rn port ."
+      ],
+      "exampleCommand": "grep -rn port .",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+(-[a-zA-Z]*r[a-zA-Z]*n|-[a-zA-Z]*n[a-zA-Z]*r|-r\\s+-n|-n\\s+-r)\\s+.*port",
+            "requireZeroExit": true,
+            "failureHint": "请使用 grep -rn port . 递归搜索。"
+          },
+          {
+            "type": "output_match",
+            "contains": "app.ini",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["conf/app.ini", "port=8080"],
+        "caption": "秒级定位到 ./conf/app.ini:1:port=8080！"
+      },
+      "successMessage": "源码和配置全目录定位技能解锁！"
+    },
+    {
+      "id": "step_4",
+      "title": "排序并统计频次 (sort | uniq -c)",
+      "instruction": "`uniq` 只能合并相邻的重复行，因此必须先 `sort` 再 `uniq -c`。请统计 `ips.txt` 中每个 IP 的出现次数：`sort ips.txt | uniq -c`。",
+      "commandSyntax": {
+        "command": "sort ips.txt | uniq -c",
+        "summary": "先排序让相同行相邻，再统计每个唯一值的出现次数",
+        "parts": [
+          { "token": "sort ips.txt", "desc": "按字典序排序（-n 按数字，-r 倒序）" },
+          { "token": "uniq -c", "desc": "去重并在每行前打印重复次数 (count)" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sort ips.txt | uniq -c"
+      ],
+      "exampleCommand": "sort ips.txt | uniq -c",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^sort\\s+ips\\.txt\\s*\\|\\s*uniq\\s+-c",
+            "requireZeroExit": true,
+            "failureHint": "请执行 sort ips.txt | uniq -c。"
+          },
+          {
+            "type": "output_match",
+            "contains": "10.0.0.1",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["3 10.0.0.1", "2 10.0.0.2", "1 10.0.0.3"],
+        "caption": "经典运维组合拳：sort | uniq -c | sort -nr 可直接拉出 Top 访问 IP 榜！"
+      },
+      "successMessage": "恭喜完成本课！你已经掌握了线上日志分析的核心组合技。"
+    }
+  ]
+}

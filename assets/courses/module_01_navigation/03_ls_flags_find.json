@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "id": "m01_l03_ls_flags_find",
+  "moduleId": "module_01_navigation",
+  "title": "ls 进阶参数与 find 文件搜索",
+  "subtitle": "掌握 ls -lh / -lt / -R 参数组合，以及用 find 按名称和类型检索文件",
+  "estimatedMinutes": 6,
+  "difficulty": "beginner",
+  "commandsCovered": ["ls -lh", "ls -lt", "ls -R", "find -name", "find -type"],
+  "labConfig": {
+    "workspaceName": "m01_l03",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m01_l03",
+      "mkdir -p ~/.termlab/labs/m01_l03/src/api ~/.termlab/labs/m01_l03/logs/archive",
+      "dd if=/dev/zero of=~/.termlab/labs/m01_l03/big.dat bs=1024 count=64 2>/dev/null",
+      "printf 'server=ok\\n' > ~/.termlab/labs/m01_l03/logs/app.log",
+      "printf 'old=log\\n' > ~/.termlab/labs/m01_l03/logs/archive/old.log",
+      "printf 'print(1)\\n' > ~/.termlab/labs/m01_l03/src/api/main.py"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "人性化查看文件大小 (ls -lh)",
+      "instruction": "默认的 `ls -l` 显示字节数不易阅读。请使用 `ls -lh` 以 KB/MB 形式查看当前目录文件大小。",
+      "commandSyntax": {
+        "command": "ls -lh",
+        "summary": "长列表格式并以人类可读单位（K/M/G）显示文件大小",
+        "parts": [
+          { "token": "ls", "desc": "列出目录内容" },
+          { "token": "-l", "desc": "详细长格式" },
+          { "token": "-h", "desc": "human-readable，自动换算 K/M/G 单位" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "-l 和 -h 可以合并为 -lh 或 -hl。",
+        "输入 ls -lh 并回车。"
+      ],
+      "exampleCommand": "ls -lh",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ls\\s+(-[a-zA-Z]*l[a-zA-Z]*h|-[a-zA-Z]*h[a-zA-Z]*l|-l\\s+-h|-h\\s+-l)(\\s+.*)?$",
+            "requireZeroExit": true,
+            "failureHint": "请同时使用 -l 和 -h 参数，例如 ls -lh。"
+          },
+          {
+            "type": "output_match",
+            "contains": "big.dat",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["64K", "big.dat"],
+        "caption": "加上 -h 后，65536 字节直接变成了直观的 64K！"
+      },
+      "successMessage": "很好！日常排查大文件时 ls -lh 非常实用。"
+    },
+    {
+      "id": "step_2",
+      "title": "按修改时间倒序排列 (ls -lt)",
+      "instruction": "排查最新生成的日志时，常用 `-t` 参数按修改时间从新到旧排序。请执行 `ls -lt`（也可搭配 `-h` 写成 `ls -lht`）。",
+      "commandSyntax": {
+        "command": "ls -lt",
+        "summary": "按修改时间倒序展示文件列表（最新修改的排在最前面）",
+        "parts": [
+          { "token": "ls", "desc": "列出目录内容" },
+          { "token": "-l", "desc": "显示详细信息和时间戳" },
+          { "token": "-t", "desc": "按修改时间 mtime 从新到旧排序" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 ls -lt 或 ls -lht 并回车。"
+      ],
+      "exampleCommand": "ls -lt",
+      "verification": {
+        "type": "command_match",
+        "pattern": "^ls\\s+(-[a-zA-Z]*l[a-zA-Z]*t|-[a-zA-Z]*t[a-zA-Z]*l|-l\\s+-t|-t\\s+-l)(\\s+.*)?$",
+        "requireZeroExit": true,
+        "failureHint": "请使用包含 -l 和 -t 的 ls 命令，例如 ls -lt。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["big.dat", "logs", "src"],
+        "caption": "文件已按修改时间从新到旧排列，再加 -r 可反转顺序（ls -ltr）。"
+      },
+      "successMessage": "掌握了时间排序！小技巧：ls -ltr 可以把最新文件排在最底部，方便刷屏查看。"
+    },
+    {
+      "id": "step_3",
+      "title": "按文件名递归搜索 (find -name)",
+      "instruction": "当文件藏在多层子目录里时，用 `find` 最快。请查找当前目录下所有以 `.log` 结尾的文件：`find . -name \"*.log\"`。",
+      "commandSyntax": {
+        "command": "find . -name \"*.log\"",
+        "summary": "从当前目录递归查找名称匹配通配符的文件",
+        "parts": [
+          { "token": "find", "desc": "递归文件搜索命令" },
+          { "token": ".", "desc": "搜索起始路径（当前目录）" },
+          { "token": "-name", "desc": "按文件名匹配（区分大小写；-iname 忽略大小写）" },
+          { "token": "\"*.log\"", "desc": "带引号的通配符模式，防止被 Shell 提前展开" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "注意 *.log 要加双引号或单引号。",
+        "输入：find . -name \"*.log\""
+      ],
+      "exampleCommand": "find . -name \"*.log\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^find\\s+\\S+\\s+.*-i?name\\s+['\"]?\\*\\.log['\"]?",
+            "requireZeroExit": true,
+            "failureHint": "请使用 find . -name \"*.log\" 搜索日志文件。"
+          },
+          {
+            "type": "output_match",
+            "contains": "old.log",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["app.log", "old.log"],
+        "caption": "find 自动深入子目录，把 logs/app.log 和 logs/archive/old.log 全部找了出来！"
+      },
+      "successMessage": "精准命中所有 .log 文件！"
+    },
+    {
+      "id": "step_4",
+      "title": "按类型筛选文件 (find -type f)",
+      "instruction": "使用 `-type f` 只列出普通文件（排除目录），或 `-type d` 只列目录。请执行 `find . -type f` 列出所有普通文件。",
+      "commandSyntax": {
+        "command": "find . -type f",
+        "summary": "仅递归查找普通文件（f=文件，d=目录，l=软链接）",
+        "parts": [
+          { "token": "find .", "desc": "从当前目录递归搜索" },
+          { "token": "-type f", "desc": "限定文件类型为普通文件 (file)" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 find . -type f 并回车。"
+      ],
+      "exampleCommand": "find . -type f",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^find\\s+.*-type\\s+f",
+            "requireZeroExit": true,
+            "failureHint": "请使用 -type f 参数，例如 find . -type f。"
+          },
+          {
+            "type": "output_match",
+            "contains": "main.py",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["main.py", "big.dat", "app.log", "old.log"],
+        "caption": "已过滤掉所有文件夹，只保留实际文件清单！"
+      },
+      "successMessage": "恭喜完成！你已经掌握了 ls 组合参数和 find 的核心用法。"
+    }
+  ]
+}

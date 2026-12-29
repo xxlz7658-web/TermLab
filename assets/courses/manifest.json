@@ -4,47 +4,63 @@
     {
       "id": "module_01_navigation",
       "title": "目录与导航基础",
-      "description": "学会在 Linux 文件树中定位当前位置、查看隐藏文件并自由穿梭。",
+      "description": "学会在 Linux 文件树中定位当前位置、掌握 ls 常用参数并用 find 快速搜索文件。",
       "icon": "compass",
       "lessonAssets": [
         "assets/courses/module_01_navigation/01_pwd_ls_cd.json",
-        "assets/courses/module_01_navigation/02_mkdir_touch.json"
+        "assets/courses/module_01_navigation/02_mkdir_touch.json",
+        "assets/courses/module_01_navigation/03_ls_flags_find.json"
       ]
     },
     {
       "id": "module_02_files",
-      "title": "文件复制、移动与删除",
-      "description": "掌握日常高频文件管理命令 cp、mv、rm，直观观察目录树变化。",
+      "title": "文件管理、软链接与归档压缩",
+      "description": "掌握 cp/mv/rm、ln -s 软链接、tar 打包解压与 du -sh 体积排查。",
       "icon": "folder",
       "lessonAssets": [
-        "assets/courses/module_02_files/01_cp_mv_rm.json"
+        "assets/courses/module_02_files/01_cp_mv_rm.json",
+        "assets/courses/module_02_files/02_ln_tar_gzip.json"
       ]
     },
     {
       "id": "module_03_text",
-      "title": "文本查看、检索与重定向",
-      "description": "使用 cat、grep、echo 与重定向符号处理日志和配置文件。",
+      "title": "文本处理、管道与三剑客",
+      "description": "从 cat/head/tail/wc 与管道 | 起步，进阶 grep 参数组合、sort/uniq 及 cut/awk/sed。",
       "icon": "file_text",
       "lessonAssets": [
-        "assets/courses/module_03_text/01_cat_grep_redirect.json"
+        "assets/courses/module_03_text/01_cat_grep_redirect.json",
+        "assets/courses/module_03_text/02_head_tail_wc_pipe.json",
+        "assets/courses/module_03_text/03_grep_flags_sort_uniq.json",
+        "assets/courses/module_03_text/04_cut_awk_sed.json"
       ]
     },
     {
       "id": "module_04_permissions",
-      "title": "文件权限与脚本执行",
-      "description": "读懂 rwxr-xr-x 权限位，使用 chmod 为脚本赋予可执行权限并运行。",
+      "title": "文件权限、环境变量与脚本",
+      "description": "掌握符号与数字权限（600/755）、脚本执行、export 环境变量与 which 路径定位。",
       "icon": "shield",
       "lessonAssets": [
-        "assets/courses/module_04_permissions/01_chmod_script.json"
+        "assets/courses/module_04_permissions/01_chmod_script.json",
+        "assets/courses/module_04_permissions/02_chmod_numeric_env.json"
       ]
     },
     {
       "id": "module_05_system",
-      "title": "系统状态与资源体检",
-      "description": "使用 df、free、ps 快速查看服务器磁盘、内存与运行中的进程。",
+      "title": "系统体检与进程管理",
+      "description": "使用 df、free、uname、uptime、ps 与后台任务 (&) / kill 掌控服务器运行状态。",
       "icon": "activity",
       "lessonAssets": [
-        "assets/courses/module_05_system/01_df_free_ps.json"
+        "assets/courses/module_05_system/01_df_free_ps.json",
+        "assets/courses/module_05_system/02_ps_kill_uptime.json"
+      ]
+    },
+    {
+      "id": "module_06_network",
+      "title": "网络排查与连通性诊断",
+      "description": "使用 hostname -I、ss -tuln 与 ping -c 快速定位 IP、监听端口与网络连通性。",
+      "icon": "globe",
+      "lessonAssets": [
+        "assets/courses/module_06_network/01_ip_ss_curl.json"
       ]
     }
   ]

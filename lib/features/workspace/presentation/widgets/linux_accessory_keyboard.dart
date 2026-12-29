@@ -31,6 +31,7 @@ class LinuxAccessoryKeyboard extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         children: [
+          _KeyChip(label: '↵', accent: AppTheme.accentGreen, onTap: () => onSendSequence('\r')),
           _KeyChip(label: 'Tab', onTap: () => onSendSequence('\t')),
           _KeyChip(
             label: 'Ctrl',

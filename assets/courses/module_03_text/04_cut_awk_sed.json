@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "id": "m03_l04_cut_awk_sed",
+  "moduleId": "module_03_text",
+  "title": "文本处理三剑客：cut、awk 与 sed",
+  "subtitle": "掌握按列提取 (cut / awk) 与流式查找替换 (sed)，告别手动改文本",
+  "estimatedMinutes": 7,
+  "difficulty": "intermediate",
+  "commandsCovered": ["cut -d -f", "awk", "sed s///g"],
+  "labConfig": {
+    "workspaceName": "m03_l04",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m03_l04",
+      "mkdir -p ~/.termlab/labs/m03_l04",
+      "printf 'alice,dev,95\\nbob,ops,88\\ncharlie,qa,92\\n' > ~/.termlab/labs/m03_l04/users.csv",
+      "printf 'host=dev.local\\nenv=dev\\nport=8080\\n' > ~/.termlab/labs/m03_l04/config.env"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "按分隔符提取指定列 (cut -d -f)",
+      "instruction": "`users.csv` 用逗号分隔姓名、岗位和分数。请用 `cut -d',' -f1 users.csv` 提取第 1 列（用户名）。",
+      "commandSyntax": {
+        "command": "cut -d',' -f1 users.csv",
+        "summary": "按指定分隔符切分每行并提取指定列",
+        "parts": [
+          { "token": "cut", "desc": "按列/字符剪切文本" },
+          { "token": "-d','", "desc": "delimiter，指定列分隔符为逗号" },
+          { "token": "-f1", "desc": "fields，提取第 1 列（多列可用 -f1,3）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：cut -d',' -f1 users.csv"
+      ],
+      "exampleCommand": "cut -d',' -f1 users.csv",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^cut\\s+.*-d.*-f\\s*1.*users\\.csv",
+            "requireZeroExit": true,
+            "failureHint": "请使用 cut -d',' -f1 users.csv 提取第 1 列。"
+          },
+          {
+            "type": "output_match",
+            "contains": "alice",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["alice", "bob", "charlie"],
+        "caption": "成功从 CSV 中抽取出全部用户名！"
+      },
+      "successMessage": "cut 用来切固定分隔符数据非常轻快！"
+    },
+    {
+      "id": "step_2",
+      "title": "用 awk 灵活格式化输出列 (awk -F)",
+      "instruction": "`awk` 比 `cut` 更强大，支持重新拼接列和条件过滤。请执行 `awk -F',' '{print $1, $3}' users.csv` 输出姓名和分数。",
+      "commandSyntax": {
+        "command": "awk -F',' '{print $1, $3}' users.csv",
+        "summary": "按逗号分列并打印第 1 列和第 3 列",
+        "parts": [
+          { "token": "awk", "desc": "强大的字段级文本处理语言" },
+          { "token": "-F','", "desc": "指定字段分隔符（默认是空格/Tab）" },
+          { "token": "'{print $1, $3}'", "desc": "打印第 1、第 3 字段（$0 代表整行）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "单引号不可省略，防止 $1 被 Shell 当成变量展开。",
+        "输入：awk -F',' '{print $1, $3}' users.csv"
+      ],
+      "exampleCommand": "awk -F',' '{print $1, $3}' users.csv",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^awk\\s+.*users\\.csv",
+            "requireZeroExit": true,
+            "failureHint": "请使用 awk -F',' '{print $1, $3}' users.csv。"
+          },
+          {
+            "type": "output_match",
+            "contains": "alice 95",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["alice 95", "bob 88", "charlie 92"],
+        "caption": "awk 轻松抽取出任意组合列，还能直接做条件筛选和求和！"
+      },
+      "successMessage": "awk 入门成功！"
+    },
+    {
+      "id": "step_3",
+      "title": "批量文本替换 (sed 's/old/new/g')",
+      "instruction": "`sed` 擅长流式查找替换。请把 `config.env` 中的所有 `dev` 替换为 `prod` 并保存到 `prod.env`：`sed 's/dev/prod/g' config.env > prod.env`。",
+      "commandSyntax": {
+        "command": "sed 's/dev/prod/g' config.env > prod.env",
+        "summary": "全局替换每行中的匹配文本（加 -i 可直接原地修改文件）",
+        "parts": [
+          { "token": "sed", "desc": "stream editor，流式文本编辑器" },
+          { "token": "s/dev/prod/g", "desc": "s=替换，g=global 每行全部替换" },
+          { "token": "> prod.env", "desc": "把替换结果写入新文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sed 's/dev/prod/g' config.env > prod.env"
+      ],
+      "exampleCommand": "sed 's/dev/prod/g' config.env > prod.env",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -f {{LAB_DIR}}/prod.env && grep -q 'host=prod.local' {{LAB_DIR}}/prod.env && grep -q 'env=prod' {{LAB_DIR}}/prod.env",
+        "expectExitCode": 0,
+        "failureHint": "prod.env 尚未生成或未将 dev 替换为 prod，请执行 sed 's/dev/prod/g' config.env > prod.env。"
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "prod.env",
+        "caption": "config.env 中的 dev 已全部批量替换为 prod 并输出到 prod.env！"
+      },
+      "successMessage": "恭喜完成本课！grep + awk + sed 就是大名鼎鼎的 Linux 文本三剑客。"
+    }
+  ]
+}

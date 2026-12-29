@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "id": "m02_l02_ln_tar_gzip",
+  "moduleId": "module_02_files",
+  "title": "软链接、打包压缩与体积统计",
+  "subtitle": "掌握 ln -s、tar -czvf / -tzf / -xzf 与 du -sh，轻松管理部署包",
+  "estimatedMinutes": 7,
+  "difficulty": "intermediate",
+  "commandsCovered": ["ln -s", "tar -czvf", "tar -tzf", "tar -xzf", "du -sh"],
+  "labConfig": {
+    "workspaceName": "m02_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m02_l02",
+      "mkdir -p ~/.termlab/labs/m02_l02/releases/v1.2 ~/.termlab/labs/m02_l02/unpack",
+      "printf 'version=1.2\\nport=8080\\n' > ~/.termlab/labs/m02_l02/releases/v1.2/app.conf",
+      "printf 'hello release\\n' > ~/.termlab/labs/m02_l02/releases/v1.2/readme.txt"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "创建符号链接 / 软链接 (ln -s)",
+      "instruction": "上线部署常通过软链接 `current` 指向最新版本目录。请执行 `ln -s releases/v1.2 current` 创建软链接。",
+      "commandSyntax": {
+        "command": "ln -s releases/v1.2 current",
+        "summary": "为目标文件或目录创建符号链接（类似快捷方式）",
+        "parts": [
+          { "token": "ln", "desc": "link 的缩写，创建链接" },
+          { "token": "-s", "desc": "symbolic，创建软链接（可跨目录/指向文件夹）" },
+          { "token": "releases/v1.2", "desc": "真实目标路径" },
+          { "token": "current", "desc": "软链接名称" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "顺序是：ln -s <原路径> <链接名>。",
+        "输入：ln -s releases/v1.2 current"
+      ],
+      "exampleCommand": "ln -s releases/v1.2 current",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -L {{LAB_DIR}}/current && test -f {{LAB_DIR}}/current/app.conf",
+        "expectExitCode": 0,
+        "failureHint": "未检测到指向 releases/v1.2 的软链接 current，请执行 ln -s releases/v1.2 current。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "软链接 current -> releases/v1.2 已创建！"
+      },
+      "successMessage": "软链接创建成功！后续升级版本只需切换软链接指向即可零停机发布。"
+    },
+    {
+      "id": "step_2",
+      "title": "打包并 gzip 压缩目录 (tar -czvf)",
+      "instruction": "请把 `releases` 目录打包压缩为 `backup.tar.gz`，使用参数 `-c`（创建）、`-z`（gzip）、`-v`（显示过程）、`-f`（指定文件名）。",
+      "commandSyntax": {
+        "command": "tar -czvf backup.tar.gz releases",
+        "summary": "将目录归档并用 gzip 压缩成 .tar.gz 文件",
+        "parts": [
+          { "token": "tar", "desc": "归档打包命令" },
+          { "token": "-c", "desc": "create，新建归档包" },
+          { "token": "-z", "desc": "gzip，启用 gzip 压缩" },
+          { "token": "-v", "desc": "verbose，输出打包进度（可选）" },
+          { "token": "-f backup.tar.gz", "desc": "file，必须紧跟目标归档文件名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "-f 必须放在参数最后并紧跟文件名 backup.tar.gz。",
+        "输入：tar -czvf backup.tar.gz releases"
+      ],
+      "exampleCommand": "tar -czvf backup.tar.gz releases",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -f {{LAB_DIR}}/backup.tar.gz && tar -tzf {{LAB_DIR}}/backup.tar.gz | grep -q 'app.conf'",
+        "expectExitCode": 0,
+        "failureHint": "未检测到有效的 backup.tar.gz，请执行 tar -czvf backup.tar.gz releases。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "releases 目录已压缩为 backup.tar.gz！"
+      },
+      "successMessage": "打包压缩成功！"
+    },
+    {
+      "id": "step_3",
+      "title": "不解压预览压缩包内容 (tar -tzf)",
+      "instruction": "解压前最好先看看压缩包里有什么，防止炸出满屏文件。请执行 `tar -tzf backup.tar.gz` 预览包内清单。",
+      "commandSyntax": {
+        "command": "tar -tzf backup.tar.gz",
+        "summary": "列出 .tar.gz 归档文件内部包含的所有路径而不解压",
+        "parts": [
+          { "token": "-t", "desc": "list，仅查看包内文件列表" },
+          { "token": "-z", "desc": "使用 gzip 解码" },
+          { "token": "-f", "desc": "指定压缩包路径" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "把创建时的 -c 换成 -t 就是查看内容。",
+        "输入：tar -tzf backup.tar.gz"
+      ],
+      "exampleCommand": "tar -tzf backup.tar.gz",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^tar\\s+.*t.*f\\s+backup\\.tar\\.gz",
+            "requireZeroExit": true,
+            "failureHint": "请使用 tar -tzf backup.tar.gz 预览归档内容。"
+          },
+          {
+            "type": "output_match",
+            "contains": "app.conf",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["releases/v1.2/app.conf", "readme.txt"],
+        "caption": "无需解压就看清了包内的完整目录结构！"
+      },
+      "successMessage": "很谨慎的好习惯！"
+    },
+    {
+      "id": "step_4",
+      "title": "解压到指定目录 (tar -xzf ... -C)",
+      "instruction": "使用 `-x` 解压，并用 `-C unpack` 指定解压目标目录。请执行 `tar -xzf backup.tar.gz -C unpack`。",
+      "commandSyntax": {
+        "command": "tar -xzf backup.tar.gz -C unpack",
+        "summary": "将 .tar.gz 压缩包解压到指定目录",
+        "parts": [
+          { "token": "-x", "desc": "extract，解包提取" },
+          { "token": "-z", "desc": "gzip 解压" },
+          { "token": "-f backup.tar.gz", "desc": "指定压缩包" },
+          { "token": "-C unpack", "desc": "大写 -C 指定解压输出目录" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "注意指定目标目录的参数是大写 -C。",
+        "输入：tar -xzf backup.tar.gz -C unpack"
+      ],
+      "exampleCommand": "tar -xzf backup.tar.gz -C unpack",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -f {{LAB_DIR}}/unpack/releases/v1.2/app.conf",
+        "expectExitCode": 0,
+        "failureHint": "unpack 目录下未找到解压出的文件，请执行 tar -xzf backup.tar.gz -C unpack。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "压缩包已完整解压至 unpack/ 目录！"
+      },
+      "successMessage": "解压成功！现在顺手用 du -sh 看看占用空间。"
+    },
+    {
+      "id": "step_5",
+      "title": "统计目录占用空间 (du -sh)",
+      "instruction": "`ls -lh` 看不到文件夹内部总大小，需要用 `du`。请执行 `du -sh *` 查看当前目录各项的总体积。",
+      "commandSyntax": {
+        "command": "du -sh *",
+        "summary": "汇总并以可读单位统计各文件与目录磁盘占用",
+        "parts": [
+          { "token": "du", "desc": "disk usage，磁盘使用量统计" },
+          { "token": "-s", "desc": "summarize，只显示每个参数的总计" },
+          { "token": "-h", "desc": "human-readable，自动转为 K/M/G" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入 du -sh * 或 du -sh . 均可。"
+      ],
+      "exampleCommand": "du -sh *",
+      "verification": {
+        "type": "command_match",
+        "pattern": "^du\\s+(-[a-zA-Z]*s[a-zA-Z]*h|-[a-zA-Z]*h[a-zA-Z]*s|-s\\s+-h|-h\\s+-s)(\\s+.*)?$",
+        "requireZeroExit": true,
+        "failureHint": "请同时携带 -s 和 -h 参数，例如 du -sh *。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["releases", "unpack", "backup.tar.gz"],
+        "caption": "磁盘空间排查神器：df -h 看整盘，du -sh * 找大目录！"
+      },
+      "successMessage": "恭喜完成本课！ln、tar 和 du 是服务器运维的必备工具。"
+    }
+  ]
+}

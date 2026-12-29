@@ -80,6 +80,7 @@ flutter:
     - assets/courses/module_03_text/
     - assets/courses/module_04_permissions/
     - assets/courses/module_05_system/
+    - assets/courses/module_06_network/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

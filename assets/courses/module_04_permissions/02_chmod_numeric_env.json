@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "id": "m04_l02_chmod_numeric_env",
+  "moduleId": "module_04_permissions",
+  "title": "数字权限、环境变量与命令定位",
+  "subtitle": "掌握 chmod 755 / 600、stat、export 环境变量与 which 查找命令路径",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["chmod 600", "chmod 755", "stat", "export", "which"],
+  "labConfig": {
+    "workspaceName": "m04_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m04_l02",
+      "mkdir -p ~/.termlab/labs/m04_l02",
+      "printf 'PRIVATE KEY DEMO\\n' > ~/.termlab/labs/m04_l02/id_demo.key",
+      "chmod 644 ~/.termlab/labs/m04_l02/id_demo.key",
+      "printf '#!/bin/sh\\necho \"APP_ENV=$APP_ENV\"\\n' > ~/.termlab/labs/m04_l02/show_env.sh",
+      "chmod 644 ~/.termlab/labs/m04_l02/show_env.sh"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "收紧私钥权限 (chmod 600)",
+      "instruction": "SSH 私钥如果权限过宽会被拒绝使用，通常需要设为 `600`（仅所有者可读写：`r=4, w=2, x=1`）。请执行 `chmod 600 id_demo.key`。",
+      "commandSyntax": {
+        "command": "chmod 600 id_demo.key",
+        "summary": "用三位八进制数字精确设置所有者、同组、其他用户的权限",
+        "parts": [
+          { "token": "chmod", "desc": "修改文件权限" },
+          { "token": "600", "desc": "6=rw-(所有者), 0=---(同组), 0=---(其他人)" },
+          { "token": "id_demo.key", "desc": "私钥示例文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "r=4, w=2, x=1，所以 rw- 等于 4+2=6。",
+        "输入：chmod 600 id_demo.key"
+      ],
+      "exampleCommand": "chmod 600 id_demo.key",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "stat -c '%a' {{LAB_DIR}}/id_demo.key 2>/dev/null || stat -f '%Lp' {{LAB_DIR}}/id_demo.key",
+        "expectStdoutRegex": "^600$",
+        "failureHint": "id_demo.key 权限还不是 600，请执行 chmod 600 id_demo.key。"
+      },
+      "effectVisualizer": {
+        "type": "permission_matrix",
+        "targetPath": "id_demo.key",
+        "caption": "id_demo.key 已收紧为 600 (-rw-------)，只有当前用户可读写！"
+      },
+      "successMessage": "私钥权限已安全收紧为 600！"
+    },
+    {
+      "id": "step_2",
+      "title": "为脚本设置 755 权限 (chmod 755)",
+      "instruction": "可执行程序与目录最常见的权限是 `755`（所有者 `rwx=7`，同组和其他人 `r-x=5`）。请执行 `chmod 755 show_env.sh`。",
+      "commandSyntax": {
+        "command": "chmod 755 show_env.sh",
+        "summary": "赋予所有者完全权限，同组与其他用户可读可执行",
+        "parts": [
+          { "token": "7", "desc": "rwx = 4+2+1（所有者可读写执行）" },
+          { "token": "5", "desc": "r-x = 4+0+1（同组与其他人可读执行）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：chmod 755 show_env.sh"
+      ],
+      "exampleCommand": "chmod 755 show_env.sh",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "stat -c '%a' {{LAB_DIR}}/show_env.sh 2>/dev/null || stat -f '%Lp' {{LAB_DIR}}/show_env.sh",
+        "expectStdoutRegex": "^755$",
+        "failureHint": "show_env.sh 权限还不是 755，请执行 chmod 755 show_env.sh。"
+      },
+      "effectVisualizer": {
+        "type": "permission_matrix",
+        "targetPath": "show_env.sh",
+        "caption": "show_env.sh 权限已变为 755 (-rwxr-xr-x)！"
+      },
+      "successMessage": "掌握了 600 和 755，日常 90% 的权限场景都能应对！"
+    },
+    {
+      "id": "step_3",
+      "title": "导出环境变量并运行脚本 (export)",
+      "instruction": "使用 `export` 定义的变量会传递给子进程。请执行 `export APP_ENV=staging && ./show_env.sh` 观察脚本读取到的环境变量。",
+      "commandSyntax": {
+        "command": "export APP_ENV=staging && ./show_env.sh",
+        "summary": "设置并导出环境变量给子进程，并用 && 在成功后立即执行脚本",
+        "parts": [
+          { "token": "export APP_ENV=staging", "desc": "导出环境变量（不加 export 仅当前 Shell 可见）" },
+          { "token": "&&", "desc": "前一条命令成功后再执行下一条" },
+          { "token": "./show_env.sh", "desc": "运行脚本读取 $APP_ENV" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：export APP_ENV=staging && ./show_env.sh"
+      ],
+      "exampleCommand": "export APP_ENV=staging && ./show_env.sh",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "export\\s+APP_ENV=staging",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "APP_ENV=staging",
+            "requireZeroExit": true,
+            "failureHint": "请执行 export APP_ENV=staging && ./show_env.sh，输出应包含 APP_ENV=staging。"
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["APP_ENV=staging"],
+        "caption": "子进程脚本成功读取到了导出的环境变量 APP_ENV！"
+      },
+      "successMessage": "环境变量传递成功！"
+    },
+    {
+      "id": "step_4",
+      "title": "查找命令所在真实路径 (which)",
+      "instruction": "想知道某个命令（如 `bash` 或 `sh`）在 `$PATH` 的哪个目录？执行 `which sh` 查看其绝对路径。",
+      "commandSyntax": {
+        "command": "which sh",
+        "summary": "在 PATH 环境变量中搜索并输出命令的可执行文件位置",
+        "parts": [
+          { "token": "which", "desc": "定位命令可执行文件路径" },
+          { "token": "sh", "desc": "要查询的命令名称" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：which sh"
+      ],
+      "exampleCommand": "which sh",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^which\\s+\\S+",
+            "requireZeroExit": true,
+            "failureHint": "请执行 which sh 查看命令路径。"
+          },
+          {
+            "type": "output_match",
+            "contains": "/sh",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["/bin/sh", "/usr/bin/sh"],
+        "caption": "多版本 Python/Node 冲突时，用 which 可以一眼看出当前用的是哪一份！"
+      },
+      "successMessage": "恭喜完成本课！"
+    }
+  ]
+}

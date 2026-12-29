@@ -27,6 +27,7 @@ class ShellParseResult {
   const ShellParseResult({
     required this.displayOutput,
     required this.events,
+    this.readySignalReceived = false,
   });
 
   /// Output safe to render directly in xterm (with custom OSC 633 markers removed).
@@ -34,6 +35,9 @@ class ShellParseResult {
 
   /// Zero or more command completion events detected in this chunk.
   final List<CommandFinishedEvent> events;
+
+  /// True when the init script's `READY` sentinel was received in this chunk.
+  final bool readySignalReceived;
 }
 
 /// Parses TermLab's custom OSC 633 shell integration sequence:
@@ -46,7 +50,22 @@ class ShellIntegrationParser {
   static const String _bel = '\x07';
 
   String _pendingOsc = '';
+  bool _suppressUntilReady = false;
   final StringBuffer _currentCommandOutput = StringBuffer();
+
+  /// Suppresses all login banners, MOTD, and init-script echo until the
+  /// `OSC 633;READY` sentinel emitted at the end of [buildInitScript] arrives.
+  void expectReadySignal() {
+    _suppressUntilReady = true;
+    _pendingOsc = '';
+    _currentCommandOutput.clear();
+  }
+
+  /// Stops suppressing output (used as a safety fallback if a non-standard
+  /// remote shell never emits the `READY` sentinel).
+  void stopSuppressing() {
+    _suppressUntilReady = false;
+  }
 
   /// Generates the shell initialization command sent silently after opening a
   /// PTY shell to enable OSC 633 reporting and a compact mobile-friendly prompt.
@@ -58,17 +77,10 @@ class ShellIntegrationParser {
       'export LANG=\${LANG:-C.UTF-8}',
       'mkdir -p $escapedDir && cd $escapedDir',
       '__termlab_b64() { printf "%s" "\$1" | base64 | tr -d "\\r\\n"; }',
-      '__termlab_prompt() {',
-      '  local ec=\$?;',
-      '  local last_cmd="";',
-      '  if [ -n "\$BASH_VERSION" ]; then last_cmd=\$(fc -ln -1 2>/dev/null | sed "s/^[[:space:]]*//"); fi;',
-      '  local cwd_b64=\$(__termlab_b64 "\$PWD");',
-      '  local cmd_b64=\$(__termlab_b64 "\$last_cmd");',
-      '  printf "\\033]633;D;%s;%s;%s\\007" "\$ec" "\$cwd_b64" "\$cmd_b64";',
-      '}',
+      '__termlab_prompt() { local ec=\$?; local last_cmd=""; if [ -n "\$BASH_VERSION" ]; then last_cmd=\$(fc -ln -1 2>/dev/null | sed "s/^[[:space:]]*//"); fi; local cwd_b64=\$(__termlab_b64 "\$PWD"); local cmd_b64=\$(__termlab_b64 "\$last_cmd"); printf "\\033]633;D;%s;%s;%s\\007" "\$ec" "\$cwd_b64" "\$cmd_b64"; }',
       'if [ -n "\$BASH_VERSION" ]; then PROMPT_COMMAND="__termlab_prompt"; export PS1="\\[\\e[32m\\]termlab\\[\\e[0m\\]:\\W\\\$ "; fi',
       'if [ -n "\$ZSH_VERSION" ]; then precmd_functions+=(__termlab_prompt); export PROMPT="%F{green}termlab%f:%1~%# "; fi',
-      'clear',
+      'printf "\\033]633;READY\\007"',
     ].join('; ');
   }
 
@@ -79,6 +91,7 @@ class ShellIntegrationParser {
 
     final displayBuf = StringBuffer();
     final events = <CommandFinishedEvent>[];
+    var readySignalReceived = false;
 
     var cursor = 0;
     while (cursor < combined.length) {
@@ -87,20 +100,24 @@ class ShellIntegrationParser {
         // Check if the tail could be an incomplete prefix of `\x1b]633;`.
         final tailStart = _findPartialOscPrefixStart(combined, cursor);
         if (tailStart != -1) {
-          final safePart = combined.substring(cursor, tailStart);
-          displayBuf.write(safePart);
-          _currentCommandOutput.write(safePart);
+          if (!_suppressUntilReady) {
+            final safePart = combined.substring(cursor, tailStart);
+            displayBuf.write(safePart);
+            _currentCommandOutput.write(safePart);
+          }
           _pendingOsc = combined.substring(tailStart);
           break;
         }
-        final rest = combined.substring(cursor);
-        displayBuf.write(rest);
-        _currentCommandOutput.write(rest);
+        if (!_suppressUntilReady) {
+          final rest = combined.substring(cursor);
+          displayBuf.write(rest);
+          _currentCommandOutput.write(rest);
+        }
         break;
       }
 
       // Append normal text before OSC sequence.
-      if (oscIdx > cursor) {
+      if (oscIdx > cursor && !_suppressUntilReady) {
         final normal = combined.substring(cursor, oscIdx);
         displayBuf.write(normal);
         _currentCommandOutput.write(normal);
@@ -115,9 +132,16 @@ class ShellIntegrationParser {
       }
 
       final payload = combined.substring(oscIdx + _oscStart.length, endIdx);
-      final event = _parsePayload(payload);
-      if (event != null) {
-        events.add(event);
+      if (payload == 'READY') {
+        _suppressUntilReady = false;
+        readySignalReceived = true;
+        displayBuf.clear();
+        _currentCommandOutput.clear();
+      } else if (!_suppressUntilReady) {
+        final event = _parsePayload(payload);
+        if (event != null) {
+          events.add(event);
+        }
       }
 
       cursor = endIdx + 1;
@@ -126,6 +150,7 @@ class ShellIntegrationParser {
     return ShellParseResult(
       displayOutput: displayBuf.toString(),
       events: events,
+      readySignalReceived: readySignalReceived,
     );
   }
 

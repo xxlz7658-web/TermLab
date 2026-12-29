@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "id": "m11_l01_mysql_status_databases",
+  "moduleId": "module_11_mysql",
+  "title": "MySQL 环境检测、端口与基础查询",
+  "subtitle": "掌握 mysql --version、3306 端口检查与 mysql -e 非交互式 SQL 查询",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "commandsCovered": ["mysql --version", "ss -tuln", "mysql -e", "SHOW DATABASES"],
+  "labConfig": {
+    "workspaceName": "m11_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m11_l01",
+      "mkdir -p ~/.termlab/labs/m11_l01"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "检查 MySQL 客户端版本 (mysql --version)",
+      "instruction": "连接数据库前先确认服务器已安装 `mysql`（或 `mariadb`）客户端及其版本。请执行 `mysql --version`。",
+      "commandSyntax": {
+        "command": "mysql --version",
+        "summary": "查看本机 MySQL / MariaDB 命令行客户端版本",
+        "parts": [
+          { "token": "mysql", "desc": "MySQL 命令行客户端" },
+          { "token": "--version", "desc": "打印客户端版本号（也可简写 -V）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "如果提示 command not found，需先在服务器安装 mysql-client。",
+        "输入：mysql --version"
+      ],
+      "exampleCommand": "mysql --version",
+      "verification": {
+        "type": "command_match",
+        "pattern": "^mysql\\s+(--version|-V)$",
+        "requireZeroExit": true,
+        "failureHint": "请执行 mysql --version（若服务器未安装 mysql 客户端请先安装）。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["mysql", "Ver", "Distrib", "MariaDB"],
+        "caption": "已确认本机 MySQL 客户端版本！"
+      },
+      "successMessage": "客户端版本确认完成！"
+    },
+    {
+      "id": "step_2",
+      "title": "检查 3306 数据库监听端口 (ss -tuln | grep 3306)",
+      "instruction": "MySQL 默认监听 `3306` 端口。请用 `ss -tuln | grep 3306` 确认 MySQL 服务是否正在监听（以及是否仅监听 127.0.0.1）。",
+      "commandSyntax": {
+        "command": "ss -tuln | grep 3306",
+        "summary": "过滤查看 3306 端口的 TCP 监听状态与绑定地址",
+        "parts": [
+          { "token": "ss -tuln", "desc": "列出全部监听中的数字端口" },
+          { "token": "| grep 3306", "desc": "筛选 MySQL 默认端口 3306" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：ss -tuln | grep 3306"
+      ],
+      "exampleCommand": "ss -tuln | grep 3306",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^(ss|netstat)\\s+.*\\|\\s*grep\\s+.*3306",
+            "requireZeroExit": true,
+            "failureHint": "请执行 ss -tuln | grep 3306（如无输出说明 MySQL 服务未启动或未使用 3306 端口）。"
+          },
+          {
+            "type": "output_match",
+            "contains": "3306",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["LISTEN", "3306", "127.0.0.1", "0.0.0.0"],
+        "caption": "127.0.0.1:3306 表示仅本机可连，0.0.0.0:3306 或 *:3306 表示允许外部连接！"
+      },
+      "successMessage": "3306 端口监听正常！"
+    },
+    {
+      "id": "step_3",
+      "title": "非交互式列出所有数据库 (mysql -e)",
+      "instruction": "使用 `-e`（execute）参数可以直接在 Shell 里执行单条 SQL 而无需进入交互模式。请执行 `mysql -e \"SHOW DATABASES;\"`（若需账号密码请加上 `-u root -p你的密码`）。",
+      "commandSyntax": {
+        "command": "mysql -e \"SHOW DATABASES;\"",
+        "summary": "通过 -e 参数非交互式执行 SQL 并立即返回 Shell",
+        "parts": [
+          { "token": "-e \"...\"", "desc": "execute，执行引号内的 SQL 语句后自动退出" },
+          { "token": "-u / -p / -h", "desc": "可选：分别指定用户名、密码与主机地址" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "Ubuntu/Debian 下 root 通常支持免密 Socket 登录：mysql -e \"SHOW DATABASES;\"",
+        "如配置了密码，可执行：mysql -u root -p你的密码 -e \"SHOW DATABASES;\""
+      ],
+      "exampleCommand": "mysql -e \"SHOW DATABASES;\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*-e\\s+['\"].*SHOW\\s+DATABASES",
+            "requireZeroExit": true,
+            "failureHint": "请执行 mysql -e \"SHOW DATABASES;\"（按需携带 -u/-p）。"
+          },
+          {
+            "type": "output_match",
+            "contains": "information_schema",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Database", "information_schema", "mysql"],
+        "caption": "成功在命令行列出服务器上的全部数据库！"
+      },
+      "successMessage": "非交互式 SQL 执行成功！"
+    },
+    {
+      "id": "step_4",
+      "title": "查询服务端版本与当前登录用户 (SELECT)",
+      "instruction": "用一条 `SELECT` 检查服务端真实版本、当前登录身份和数据库时钟：`mysql -e \"SELECT VERSION(), USER(), NOW();\"`。",
+      "commandSyntax": {
+        "command": "mysql -e \"SELECT VERSION(), USER(), NOW();\"",
+        "summary": "快速确认 MySQL 服务端版本、当前认证用户与系统时间",
+        "parts": [
+          { "token": "VERSION()", "desc": "返回 MySQL 服务端版本号" },
+          { "token": "USER()", "desc": "返回当前登录用户名与来源主机" },
+          { "token": "NOW()", "desc": "返回数据库服务器当前时间（排查时区偏差很常用）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：mysql -e \"SELECT VERSION(), USER(), NOW();\"（如需密码请附带 -u/-p）"
+      ],
+      "exampleCommand": "mysql -e \"SELECT VERSION(), USER(), NOW();\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*-e\\s+['\"].*VERSION\\(\\)",
+            "requireZeroExit": true,
+            "failureHint": "请执行 mysql -e \"SELECT VERSION(), USER(), NOW();\"。"
+          },
+          {
+            "type": "output_match",
+            "contains": "@",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["VERSION()", "USER()", "NOW()"],
+        "caption": "已获取服务端版本、登录身份与数据库当前时钟！"
+      },
+      "successMessage": "恭喜完成 MySQL 入门体检课！"
+    }
+  ]
+}

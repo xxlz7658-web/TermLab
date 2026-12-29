@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "id": "m10_l01_ops_inspect_inode_mem",
+  "moduleId": "module_10_ops_git_cron",
+  "title": "进阶运维体检：身份、Inode 与内存 Top 榜",
+  "subtitle": "掌握 id、df -i（排查 inode 爆满）、nproc 与 ps aux --sort=-%mem",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["id", "df -i", "nproc", "ps aux --sort=-%mem"],
+  "labConfig": {
+    "workspaceName": "m10_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m10_l01",
+      "mkdir -p ~/.termlab/labs/m10_l01"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看当前用户身份与所属组 (id)",
+      "instruction": "遇到权限不足（Permission denied）时，先用 `id` 确认自己的 UID、GID 以及加入了哪些附加用户组（如 `sudo`、`docker`）。请执行 `id`。",
+      "commandSyntax": {
+        "command": "id",
+        "summary": "打印当前用户的 UID、主组 GID 和全部所属用户组",
+        "parts": [
+          { "token": "id", "desc": "identity，查看用户身份与组信息" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "直接输入 id 并回车。"
+      ],
+      "exampleCommand": "id",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^id(\\s+.*)?$",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "uid=",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["uid=", "gid=", "groups="],
+        "caption": "uid=0 是 root 超级管理员，普通用户通常 uid>=1000。"
+      },
+      "successMessage": "身份信息已确认！"
+    },
+    {
+      "id": "step_2",
+      "title": "检查磁盘 Inode 使用率 (df -i)",
+      "instruction": "线上经典故障：磁盘还有几十 GB 空间，却报 `No space left on device`！原因通常是小文件太多把 **Inode** 耗光了。请执行 `df -i` 检查各分区的 Inode 占用。",
+      "commandSyntax": {
+        "command": "df -i",
+        "summary": "查看各挂载分区的 Inode 总数、已用数与使用百分比",
+        "parts": [
+          { "token": "df", "desc": "disk free，磁盘文件系统统计" },
+          { "token": "-i", "desc": "inodes，切换为查看文件索引节点使用率" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：df -i"
+      ],
+      "exampleCommand": "df -i",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^df\\s+-[a-zA-Z]*i",
+            "requireZeroExit": true,
+            "failureHint": "请使用 df -i 查看 Inode 使用情况。"
+          },
+          {
+            "type": "output_match",
+            "contains": "IUse%",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Inodes", "IUsed", "IFree", "IUse%"],
+        "caption": "记住了：磁盘报错空间不足时，df -h 和 df -i 一定要一起看！"
+      },
+      "successMessage": "又掌握一条高频排障经验！"
+    },
+    {
+      "id": "step_3",
+      "title": "查看 CPU 逻辑核心数 (nproc)",
+      "instruction": "配置 Nginx `worker_processes`、编译 `make -j` 或判断 `uptime` 负载是否过高，都需要知道 CPU 核心数。请执行 `nproc`。",
+      "commandSyntax": {
+        "command": "nproc",
+        "summary": "输出当前系统可用的 CPU 核心数量",
+        "parts": [
+          { "token": "nproc", "desc": "number of processing units，直接输出核心数" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：nproc"
+      ],
+      "exampleCommand": "nproc",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^nproc$",
+            "requireZeroExit": true,
+            "failureHint": "请执行 nproc 查看 CPU 核心数。"
+          },
+          {
+            "type": "output_match",
+            "regex": "^[1-9]\\d*$",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["1", "2", "4", "8", "16"],
+        "caption": "配合 uptime：当 load average 超过 nproc 核心数时说明 CPU 已过载。"
+      },
+      "successMessage": "CPU 核心数获取完成！"
+    },
+    {
+      "id": "step_4",
+      "title": "按内存占用排出 Top 5 进程 (ps aux --sort=-%mem)",
+      "instruction": "服务器内存飙升时，用 `ps aux --sort=-%mem | head -n 6` 可以一行拉出最耗内存的前 5 个进程（换 `--sort=-%cpu` 即按 CPU 排序）。请执行该命令。",
+      "commandSyntax": {
+        "command": "ps aux --sort=-%mem | head -n 6",
+        "summary": "按内存占比降序排列所有进程，并取表头 + 前 5 名",
+        "parts": [
+          { "token": "ps aux", "desc": "列出系统全部用户的所有进程详情" },
+          { "token": "--sort=-%mem", "desc": "按 %MEM 内存占用降序排列（负号表示从大到小）" },
+          { "token": "| head -n 6", "desc": "只看表头与前 5 个最耗内存的进程" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：ps aux --sort=-%mem | head -n 6"
+      ],
+      "exampleCommand": "ps aux --sort=-%mem | head -n 6",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^ps\\s+aux\\s+--sort=-%mem\\s*\\|\\s*head",
+            "requireZeroExit": true,
+            "failureHint": "请执行 ps aux --sort=-%mem | head -n 6。"
+          },
+          {
+            "type": "output_match",
+            "contains": "%MEM",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["USER", "PID", "%CPU", "%MEM", "COMMAND"],
+        "caption": "秒级锁定内存占用最高的进程 PID 与命令！"
+      },
+      "successMessage": "恭喜完成进阶运维体检课！"
+    }
+  ]
+}

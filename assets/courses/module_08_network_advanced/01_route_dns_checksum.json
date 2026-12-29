@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "id": "m08_l01_route_dns_checksum",
+  "moduleId": "module_08_network_advanced",
+  "title": "路由表、域名解析与文件完整性校验",
+  "subtitle": "掌握 ip route、getent hosts 与 sha256sum -c，保障传输安全",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["ip route", "getent hosts", "sha256sum", "sha256sum -c"],
+  "labConfig": {
+    "workspaceName": "m08_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m08_l01",
+      "mkdir -p ~/.termlab/labs/m08_l01",
+      "printf 'termlab-release-v2.0-binary-payload\\n' > ~/.termlab/labs/m08_l01/release.bin"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看路由表与默认网关 (ip route)",
+      "instruction": "服务器连不上外网或跨网段不通时，首先要看路由表。请执行 `ip route`（可简写 `ip r`）查看默认网关与网段路由。",
+      "commandSyntax": {
+        "command": "ip route",
+        "summary": "显示 Linux 内核当前路由表，包含 default 默认网关与出站网卡",
+        "parts": [
+          { "token": "ip", "desc": "现代 Linux 网络配置与查询主命令" },
+          { "token": "route", "desc": "路由子命令（可简写 r）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：ip route 或 ip r"
+      ],
+      "exampleCommand": "ip route",
+      "verification": {
+        "type": "command_match",
+        "pattern": "^ip\\s+(r|route)(\\s+show)?$",
+        "requireZeroExit": true,
+        "failureHint": "请执行 ip route 或 ip r 查看系统路由表。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["default", "via", "dev"],
+        "caption": "default via 后面就是默认网关 IP，dev 后面是出站网卡名！"
+      },
+      "successMessage": "路由表查看完成！"
+    },
+    {
+      "id": "step_2",
+      "title": "查询系统域名解析结果 (getent hosts)",
+      "instruction": "`getent hosts` 按系统真实解析顺序（`/etc/hosts` + DNS）查询域名对应的 IP，比 `nslookup` 更贴近程序实际行为。请执行 `getent hosts localhost`。",
+      "commandSyntax": {
+        "command": "getent hosts localhost",
+        "summary": "遵循 nsswitch.conf 解析规则查询主机名对应的 IP 地址",
+        "parts": [
+          { "token": "getent", "desc": "查询系统 Name Service Switch 数据库" },
+          { "token": "hosts", "desc": "主机名解析库" },
+          { "token": "localhost", "desc": "待查询的主机名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：getent hosts localhost"
+      ],
+      "exampleCommand": "getent hosts localhost",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^getent\\s+hosts\\s+localhost",
+            "requireZeroExit": true,
+            "failureHint": "请执行 getent hosts localhost。"
+          },
+          {
+            "type": "output_match",
+            "contains": "127.0.0.1",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["127.0.0.1", "localhost"],
+        "caption": "系统已将 localhost 正确解析到 127.0.0.1！"
+      },
+      "successMessage": "域名解析查询成功！"
+    },
+    {
+      "id": "step_3",
+      "title": "生成 SHA-256 校验文件 (sha256sum)",
+      "instruction": "下载安装包或同步文件后，用 SHA-256 指纹可确保文件未被损坏或篡改。请为 `release.bin` 生成校验文件：`sha256sum release.bin > release.sha256`。",
+      "commandSyntax": {
+        "command": "sha256sum release.bin > release.sha256",
+        "summary": "计算文件的 SHA-256 哈希值并保存到校验清单文件",
+        "parts": [
+          { "token": "sha256sum", "desc": "计算或校验 SHA-256 哈希" },
+          { "token": "> release.sha256", "desc": "把哈希和文件名保存到校验清单" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sha256sum release.bin > release.sha256"
+      ],
+      "exampleCommand": "sha256sum release.bin > release.sha256",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -s {{LAB_DIR}}/release.sha256 && grep -q 'release.bin' {{LAB_DIR}}/release.sha256",
+        "expectExitCode": 0,
+        "failureHint": "release.sha256 尚未生成，请执行 sha256sum release.bin > release.sha256。"
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "release.sha256",
+        "caption": "release.bin 的 64 位 SHA-256 指纹已写入 release.sha256！"
+      },
+      "successMessage": "校验文件已生成！"
+    },
+    {
+      "id": "step_4",
+      "title": "自动校验文件完整性 (sha256sum -c)",
+      "instruction": "现在使用 `-c`（check）参数自动核对 `release.bin` 是否与清单一致：`sha256sum -c release.sha256`。",
+      "commandSyntax": {
+        "command": "sha256sum -c release.sha256",
+        "summary": "读取校验清单并自动比对目标文件是否完整无篡改",
+        "parts": [
+          { "token": "-c", "desc": "check，按清单自动校验并输出 OK 或 FAILED" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sha256sum -c release.sha256"
+      ],
+      "exampleCommand": "sha256sum -c release.sha256",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^sha256sum\\s+-c\\s+release\\.sha256",
+            "requireZeroExit": true,
+            "failureHint": "请执行 sha256sum -c release.sha256。"
+          },
+          {
+            "type": "output_match",
+            "contains": "OK",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["release.bin: OK"],
+        "caption": "输出 release.bin: OK，说明文件字节级完全一致！"
+      },
+      "successMessage": "恭喜完成本课！"
+    }
+  ]
+}

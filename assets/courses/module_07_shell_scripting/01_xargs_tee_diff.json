@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "id": "m07_l01_xargs_tee_diff",
+  "moduleId": "module_07_shell_scripting",
+  "title": "高效组合工具：tr、tee、diff 与 xargs",
+  "subtitle": "掌握字符转换、分流记录、配置对比与批量参数传递",
+  "estimatedMinutes": 7,
+  "difficulty": "intermediate",
+  "commandsCovered": ["tr", "tee", "diff -u", "xargs"],
+  "labConfig": {
+    "workspaceName": "m07_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m07_l01",
+      "mkdir -p ~/.termlab/labs/m07_l01/cache",
+      "printf 'hello termlab\\n' > ~/.termlab/labs/m07_l01/msg.txt",
+      "printf 'port=8080\\nworkers=2\\nlog_level=info\\n' > ~/.termlab/labs/m07_l01/old.conf",
+      "printf 'port=8080\\nworkers=8\\nlog_level=warn\\n' > ~/.termlab/labs/m07_l01/new.conf",
+      "touch ~/.termlab/labs/m07_l01/cache/a.tmp ~/.termlab/labs/m07_l01/cache/b.tmp ~/.termlab/labs/m07_l01/cache/keep.dat"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "字符批量转换 (tr)",
+      "instruction": "`tr` 用于对标准输入做字符级替换或删除（如 `-d` 删除换行/空格）。请把 `msg.txt` 内容转为全大写：`cat msg.txt | tr 'a-z' 'A-Z'`。",
+      "commandSyntax": {
+        "command": "cat msg.txt | tr 'a-z' 'A-Z'",
+        "summary": "将输入流中的所有小写字母替换为对应大写字母",
+        "parts": [
+          { "token": "tr", "desc": "translate，字符转换或删除工具（只读标准输入）" },
+          { "token": "'a-z' 'A-Z'", "desc": "把第一个集合映射到第二个集合" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：cat msg.txt | tr 'a-z' 'A-Z'"
+      ],
+      "exampleCommand": "cat msg.txt | tr 'a-z' 'A-Z'",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "tr\\s+['\"]?a-z['\"]?\\s+['\"]?A-Z['\"]?",
+            "requireZeroExit": true,
+            "failureHint": "请使用 tr 'a-z' 'A-Z' 将小写转为大写。"
+          },
+          {
+            "type": "output_match",
+            "contains": "HELLO TERMLAB",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["HELLO TERMLAB"],
+        "caption": "小写字母已全部转换成大写！常用技巧：tr -d '\\r' 清除 Windows 换行符。"
+      },
+      "successMessage": "字符转换掌握！"
+    },
+    {
+      "id": "step_2",
+      "title": "屏幕显示同时写入文件 (tee)",
+      "instruction": "普通重定向 `>` 会让屏幕看不到输出，而 `tee` 像 T 型三通管一样既打印到屏幕又保存到文件（加 `-a` 可追加）。请执行 `echo \"deploy_ok\" | tee run.log`。",
+      "commandSyntax": {
+        "command": "echo \"deploy_ok\" | tee run.log",
+        "summary": "将管道输出同时展示在终端并写入 run.log",
+        "parts": [
+          { "token": "tee", "desc": "三通输出命令，边看边存日志" },
+          { "token": "run.log", "desc": "保存输出的目标文件（tee -a 为追加模式）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：echo \"deploy_ok\" | tee run.log"
+      ],
+      "exampleCommand": "echo \"deploy_ok\" | tee run.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "\\|\\s*tee\\s+(-a\\s+)?run\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请通过管道交给 tee run.log。"
+          },
+          {
+            "type": "remote_probe",
+            "probeCommand": "grep -q 'deploy_ok' {{LAB_DIR}}/run.log",
+            "expectExitCode": 0
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "run.log",
+        "caption": "deploy_ok 既显示在了屏幕上，又落盘写入了 run.log！"
+      },
+      "successMessage": "跑编译或发布脚本时用 | tee build.log 非常省心！"
+    },
+    {
+      "id": "step_3",
+      "title": "对比两份配置文件差异 (diff -u)",
+      "instruction": "上线前核对配置改动，用 `diff -u` 可以输出和 Git 一样的红绿上下行统一差异格式。请执行 `diff -u old.conf new.conf`。",
+      "commandSyntax": {
+        "command": "diff -u old.conf new.conf",
+        "summary": "以 unified 格式逐行对比两个文件的差异（有差异时退出码为 1）",
+        "parts": [
+          { "token": "diff", "desc": "文件差异比较工具" },
+          { "token": "-u", "desc": "unified，带上下文和 +/- 标记的易读格式" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：diff -u old.conf new.conf"
+      ],
+      "exampleCommand": "diff -u old.conf new.conf",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^diff\\s+.*-u.*old\\.conf\\s+new\\.conf",
+            "requireZeroExit": false,
+            "failureHint": "请执行 diff -u old.conf new.conf 对比配置。"
+          },
+          {
+            "type": "output_match",
+            "contains": "+workers=8",
+            "requireZeroExit": false
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["-workers=2", "+workers=8", "-log_level=info", "+log_level=warn"],
+        "caption": "- 表示旧文件被删改的行，+ 表示新文件新增的行！"
+      },
+      "successMessage": "配置差异一目了然！"
+    },
+    {
+      "id": "step_4",
+      "title": "批量传递参数清理临时文件 (find | xargs)",
+      "instruction": "`rm` 等命令不直接读管道输入，需要用 `xargs` 把前一条命令的输出转换成参数。请清理 `cache` 下所有 `.tmp` 文件：`find cache -name \"*.tmp\" | xargs rm -v`。",
+      "commandSyntax": {
+        "command": "find cache -name \"*.tmp\" | xargs rm -v",
+        "summary": "将 find 查到的文件路径批量作为参数传给 rm -v 删除",
+        "parts": [
+          { "token": "find cache -name \"*.tmp\"", "desc": "找出所有 .tmp 临时文件" },
+          { "token": "xargs", "desc": "将标准输入转换为后面命令的参数列表" },
+          { "token": "rm -v", "desc": "删除并打印被删除的文件名 (verbose)" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：find cache -name \"*.tmp\" | xargs rm -v"
+      ],
+      "exampleCommand": "find cache -name \"*.tmp\" | xargs rm -v",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test ! -f {{LAB_DIR}}/cache/a.tmp && test ! -f {{LAB_DIR}}/cache/b.tmp && test -f {{LAB_DIR}}/cache/keep.dat",
+        "expectExitCode": 0,
+        "failureHint": "请确保 cache 下的 .tmp 文件都已删除，且保留 keep.dat。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "a.tmp 和 b.tmp 已批量清理，keep.dat 完好保留！"
+      },
+      "successMessage": "恭喜完成！find | xargs 是 Linux 批量运维的王牌组合。"
+    }
+  ]
+}

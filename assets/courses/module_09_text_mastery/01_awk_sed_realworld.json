@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "id": "m09_l01_awk_sed_realworld",
+  "moduleId": "module_09_text_mastery",
+  "title": "awk 统计过滤与 sed 精准改写实战",
+  "subtitle": "掌握 sed -n 截取行段、sed -i 原地替换，以及 awk 条件筛选与聚合求和",
+  "estimatedMinutes": 7,
+  "difficulty": "advanced",
+  "commandsCovered": ["sed -n", "awk 条件过滤", "awk 求和", "sed -i"],
+  "labConfig": {
+    "workspaceName": "m09_l01",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m09_l01",
+      "mkdir -p ~/.termlab/labs/m09_l01",
+      "printf 'GET /home 200 15\\nPOST /login 200 42\\nGET /api/orders 500 320\\nGET /api/pay 502 510\\nGET /health 200 3\\n' > ~/.termlab/labs/m09_l01/access.log",
+      "printf 'DEBUG=true\\nWORKERS=4\\nPORT=8080\\n' > ~/.termlab/labs/m09_l01/service.env"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "精确截取指定行区间 (sed -n '2,4p')",
+      "instruction": "想从几万行大日志里只看第 2 到第 4 行，用 `sed -n '2,4p'` 最快（`-n` 禁止默认打印，`p` 只打印命中行）。请执行 `sed -n '2,4p' access.log`。",
+      "commandSyntax": {
+        "command": "sed -n '2,4p' access.log",
+        "summary": "仅输出文件的第 2 行至第 4 行",
+        "parts": [
+          { "token": "-n", "desc": "静默模式，不自动输出未匹配行" },
+          { "token": "'2,4p'", "desc": "仅打印 (print) 第 2 到第 4 行" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sed -n '2,4p' access.log"
+      ],
+      "exampleCommand": "sed -n '2,4p' access.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^sed\\s+-n\\s+['\"]?2,4p['\"]?\\s+access\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请执行 sed -n '2,4p' access.log。"
+          },
+          {
+            "type": "output_match",
+            "contains": "/api/pay 502",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["/login", "/api/orders", "/api/pay"],
+        "caption": "精准截取了第 2~4 行，面对 GB 级大日志也能秒开指定行段！"
+      },
+      "successMessage": "行区间截取掌握！"
+    },
+    {
+      "id": "step_2",
+      "title": "按数值条件过滤 5xx 报错 (awk '$3 >= 500')",
+      "instruction": "`access.log` 第 3 列是 HTTP 状态码。请用 `awk` 筛出所有状态码 `>= 500` 的请求：`awk '$3 >= 500 {print $2, $3}' access.log`。",
+      "commandSyntax": {
+        "command": "awk '$3 >= 500 {print $2, $3}' access.log",
+        "summary": "仅当第 3 列状态码大于等于 500 时，打印路径与状态码",
+        "parts": [
+          { "token": "$3 >= 500", "desc": "条件表达式，筛选 5xx 服务端报错" },
+          { "token": "{print $2, $3}", "desc": "只输出接口路径($2)和状态码($3)" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：awk '$3 >= 500 {print $2, $3}' access.log"
+      ],
+      "exampleCommand": "awk '$3 >= 500 {print $2, $3}' access.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^awk\\s+.*500.*access\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请用 awk 筛选 $3 >= 500 的日志行。"
+          },
+          {
+            "type": "output_match",
+            "contains": "/api/orders 500",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["/api/orders 500", "/api/pay 502"],
+        "caption": "200 正常请求已自动过滤，精准揪出全部 5xx 报错接口！"
+      },
+      "successMessage": "awk 条件过滤非常顺手！"
+    },
+    {
+      "id": "step_3",
+      "title": "统计请求总耗时 (awk END 聚合)",
+      "instruction": "`access.log` 第 4 列是耗时(ms)。用 `awk` 的 `END` 块可在扫描结束后输出累计总和：`awk '{sum += $4} END {print sum}' access.log`。",
+      "commandSyntax": {
+        "command": "awk '{sum += $4} END {print sum}' access.log",
+        "summary": "累加每行第 4 列数值并在文件结束时打印总计",
+        "parts": [
+          { "token": "{sum += $4}", "desc": "逐行把第 4 列加到变量 sum 中" },
+          { "token": "END {print sum}", "desc": "所有行处理完毕后执行一次打印" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：awk '{sum += $4} END {print sum}' access.log"
+      ],
+      "exampleCommand": "awk '{sum += $4} END {print sum}' access.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^awk\\s+.*END.*access\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请使用 awk '{sum += $4} END {print sum}' access.log 汇总第 4 列。"
+          },
+          {
+            "type": "output_match",
+            "contains": "890",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["890"],
+        "caption": "15+42+320+510+3 = 890ms，不用写 Python 也能一行完成聚合统计！"
+      },
+      "successMessage": "awk 聚合统计解锁！"
+    },
+    {
+      "id": "step_4",
+      "title": "原地修改配置文件 (sed -i)",
+      "instruction": "上线前需要把 `service.env` 中的 `DEBUG=true` 直接改写成 `DEBUG=false`。使用 `-i`（in-place）原地修改：`sed -i 's/DEBUG=true/DEBUG=false/g' service.env`。",
+      "commandSyntax": {
+        "command": "sed -i 's/DEBUG=true/DEBUG=false/g' service.env",
+        "summary": "直接原地修改目标文件内容（可写 -i.bak 同时自动留备份）",
+        "parts": [
+          { "token": "-i", "desc": "in-place，直接写回原文件（强烈建议生产用 -i.bak）" },
+          { "token": "s/DEBUG=true/DEBUG=false/g", "desc": "替换表达式" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：sed -i 's/DEBUG=true/DEBUG=false/g' service.env"
+      ],
+      "exampleCommand": "sed -i 's/DEBUG=true/DEBUG=false/g' service.env",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "grep -q '^DEBUG=false$' {{LAB_DIR}}/service.env",
+        "expectExitCode": 0,
+        "failureHint": "service.env 中尚未改为 DEBUG=false，请执行 sed -i 's/DEBUG=true/DEBUG=false/g' service.env。"
+      },
+      "effectVisualizer": {
+        "type": "file_content_diff",
+        "targetPath": "service.env",
+        "caption": "service.env 已原地更新为 DEBUG=false！"
+      },
+      "successMessage": "恭喜完成本课！你已经具备了命令行高级日志分析能力。"
+    }
+  ]
+}

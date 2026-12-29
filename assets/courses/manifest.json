@@ -62,6 +62,57 @@
       "lessonAssets": [
         "assets/courses/module_06_network/01_ip_ss_curl.json"
       ]
+    },
+    {
+      "id": "module_07_shell_scripting",
+      "title": "第二阶段 · Shell 脚本与效率组合",
+      "description": "掌握 tr、tee、diff -u、xargs、命令替换 $(...)、for 批量循环与 bash -n 语法预检。",
+      "icon": "terminal",
+      "lessonAssets": [
+        "assets/courses/module_07_shell_scripting/01_xargs_tee_diff.json",
+        "assets/courses/module_07_shell_scripting/02_variables_loops_cond.json"
+      ]
+    },
+    {
+      "id": "module_08_network_advanced",
+      "title": "第二阶段 · 路由、校验与 HTTP 拨测",
+      "description": "深入 ip route、getent hosts、sha256sum 完整性校验以及 curl -I / -sL -o / -w 拨测参数。",
+      "icon": "globe",
+      "lessonAssets": [
+        "assets/courses/module_08_network_advanced/01_route_dns_checksum.json",
+        "assets/courses/module_08_network_advanced/02_curl_http_debug.json"
+      ]
+    },
+    {
+      "id": "module_09_text_mastery",
+      "title": "第二阶段 · 高级日志分析与文本实战",
+      "description": "实战 sed -n / -i、awk 条件过滤与聚合求和、grep -C / -E 上下文追踪及 find -maxdepth / -size。",
+      "icon": "file_text",
+      "lessonAssets": [
+        "assets/courses/module_09_text_mastery/01_awk_sed_realworld.json",
+        "assets/courses/module_09_text_mastery/02_grep_context_find_size.json"
+      ]
+    },
+    {
+      "id": "module_10_ops_git_cron",
+      "title": "第二阶段 · 进阶运维体检与 Git 基础",
+      "description": "掌握 id、df -i (inode 排障)、nproc、ps 内存排行以及服务器上的 Git 核心工作流。",
+      "icon": "activity",
+      "lessonAssets": [
+        "assets/courses/module_10_ops_git_cron/01_ops_inspect_inode_mem.json",
+        "assets/courses/module_10_ops_git_cron/02_git_basics_lab.json"
+      ]
+    },
+    {
+      "id": "module_11_mysql",
+      "title": "第二阶段 · MySQL 数据库命令行实战",
+      "description": "掌握 mysql -e / -D / -N -B、3306 端口排查、隔离库建表增删改查以及 mysqldump 备份恢复。",
+      "icon": "database",
+      "lessonAssets": [
+        "assets/courses/module_11_mysql/01_mysql_status_databases.json",
+        "assets/courses/module_11_mysql/02_mysql_crud_sandbox.json",
+        "assets/courses/module_11_mysql/03_mysqldump_backup_restore.json"
+      ]
     }
   ]
 }

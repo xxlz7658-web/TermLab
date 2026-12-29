@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "id": "m09_l02_grep_context_find_size",
+  "moduleId": "module_09_text_mastery",
+  "title": "报错上下文追踪与按体积/深度找文件",
+  "subtitle": "掌握 grep -C / -E 高级搜索，以及 find -maxdepth 与 -size 精准定位大文件",
+  "estimatedMinutes": 6,
+  "difficulty": "advanced",
+  "commandsCovered": ["grep -C", "grep -E", "find -maxdepth", "find -size"],
+  "labConfig": {
+    "workspaceName": "m09_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m09_l02",
+      "mkdir -p ~/.termlab/labs/m09_l02/a/b/c",
+      "printf '01 INFO start worker\\n02 WARN memory 85%%\\n03 INFO processing job_99\\n04 FATAL OOM killed\\n05 INFO restarting service\\n06 INFO healthy\\n' > ~/.termlab/labs/m09_l02/crash.log",
+      "printf 'small\\n' > ~/.termlab/labs/m09_l02/a/tiny.txt",
+      "printf 'deep\\n' > ~/.termlab/labs/m09_l02/a/b/c/deep.txt",
+      "dd if=/dev/zero of=~/.termlab/labs/m09_l02/a/dump.bin bs=1024 count=32 2>/dev/null"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "查看报错前后上下文 (grep -C 1)",
+      "instruction": "只看 `FATAL` 那一行往往不知道前因后果。用 `-C 1` 同时显示命中行前后各 1 行上下文（`-B` 仅看前几行，`-A` 仅看后几行）：`grep -C 1 FATAL crash.log`。",
+      "commandSyntax": {
+        "command": "grep -C 1 FATAL crash.log",
+        "summary": "显示匹配行及其前后各 1 行上下文",
+        "parts": [
+          { "token": "-C 1", "desc": "context，前后各带 1 行（-A=After，-B=Before）" },
+          { "token": "FATAL", "desc": "报错关键词" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：grep -C 1 FATAL crash.log"
+      ],
+      "exampleCommand": "grep -C 1 FATAL crash.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+.*-C\\s*1.*FATAL.*crash\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请执行 grep -C 1 FATAL crash.log 查看上下文。"
+          },
+          {
+            "type": "output_match",
+            "contains": "processing job_99",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["processing job_99", "FATAL OOM killed", "restarting service"],
+        "caption": "一下就看清了：正是处理 job_99 时触发了 OOM 崩溃，随后服务自动重启！"
+      },
+      "successMessage": "查异常堆栈时 grep -C / -A / -B 极其好用！"
+    },
+    {
+      "id": "step_2",
+      "title": "多关键词扩展正则匹配 (grep -E)",
+      "instruction": "想一次同时筛出 `WARN` 或 `FATAL` 两类告警，用 `-E` 开启扩展正则并用 `|` 表示“或”：`grep -E \"WARN|FATAL\" crash.log`。",
+      "commandSyntax": {
+        "command": "grep -E \"WARN|FATAL\" crash.log",
+        "summary": "使用扩展正则表达式同时匹配多个关键词",
+        "parts": [
+          { "token": "-E", "desc": "extended-regexp，启用 |、+、? 等扩展正则语法" },
+          { "token": "\"WARN|FATAL\"", "desc": "匹配 WARN 或者 FATAL" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：grep -E \"WARN|FATAL\" crash.log"
+      ],
+      "exampleCommand": "grep -E \"WARN|FATAL\" crash.log",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^grep\\s+.*-E.*(WARN\\|FATAL|FATAL\\|WARN).*crash\\.log",
+            "requireZeroExit": true,
+            "failureHint": "请执行 grep -E \"WARN|FATAL\" crash.log。"
+          },
+          {
+            "type": "output_match",
+            "contains": "WARN memory",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["WARN memory 85%", "FATAL OOM killed"],
+        "caption": "一条命令同时命中了 WARN 和 FATAL 两条关键告警！"
+      },
+      "successMessage": "多关键词过滤掌握！"
+    },
+    {
+      "id": "step_3",
+      "title": "限制搜索目录深度 (find -maxdepth)",
+      "instruction": "在大目录里 `find` 容易遍历太深很慢，用 `-maxdepth 2` 限制最多向下查 2 层。请执行 `find . -maxdepth 2 -type f`。",
+      "commandSyntax": {
+        "command": "find . -maxdepth 2 -type f",
+        "summary": "最多向下递归 2 层目录查找普通文件（不会深入 a/b/c）",
+        "parts": [
+          { "token": "-maxdepth 2", "desc": "限制最大递归层级（需写在 -type 等条件之前）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：find . -maxdepth 2 -type f"
+      ],
+      "exampleCommand": "find . -maxdepth 2 -type f",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^find\\s+\\.\\s+-maxdepth\\s+2\\s+-type\\s+f",
+            "requireZeroExit": true,
+            "failureHint": "请执行 find . -maxdepth 2 -type f。"
+          },
+          {
+            "type": "output_match",
+            "contains": "tiny.txt",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["crash.log", "tiny.txt", "dump.bin"],
+        "caption": "只扫了 2 层，深层的 a/b/c/deep.txt 被自动跳过！"
+      },
+      "successMessage": "目录深度控制成功！"
+    },
+    {
+      "id": "step_4",
+      "title": "按文件体积揪出大文件 (find -size +10k)",
+      "instruction": "磁盘告警时，用 `find` 的 `-size` 参数能秒找超过指定阈值的大文件（如 `+100M`、`+1G`）。请找出大于 10KB 的文件：`find . -type f -size +10k`。",
+      "commandSyntax": {
+        "command": "find . -type f -size +10k",
+        "summary": "查找体积大于 10KB 的普通文件（+表示大于，-表示小于；单位 k/M/G）",
+        "parts": [
+          { "token": "-size +10k", "desc": "大于 10KB（注意 k 小写，M 和 G 大写）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：find . -type f -size +10k"
+      ],
+      "exampleCommand": "find . -type f -size +10k",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^find\\s+.*-size\\s+\\+10k",
+            "requireZeroExit": true,
+            "failureHint": "请执行 find . -type f -size +10k。"
+          },
+          {
+            "type": "output_match",
+            "contains": "dump.bin",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["./a/dump.bin"],
+        "caption": "瞬间揪出了 32KB 的 dump.bin！生产排查常用 find /var/log -type f -size +100M。"
+      },
+      "successMessage": "恭喜完成本课！"
+    }
+  ]
+}

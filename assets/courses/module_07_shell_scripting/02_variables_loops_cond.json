@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "m07_l02_variables_loops_cond",
+  "moduleId": "module_07_shell_scripting",
+  "title": "Shell 自动化：命令替换、循环与语法预检",
+  "subtitle": "掌握 $(...) 命令替换、for 批量循环与 bash -n 安全语法检查",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["$(date)", "for ... in", "bash -n"],
+  "labConfig": {
+    "workspaceName": "m07_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m07_l02",
+      "mkdir -p ~/.termlab/labs/m07_l02/docs",
+      "printf 'a\\n' > ~/.termlab/labs/m07_l02/docs/01.txt",
+      "printf 'b\\n' > ~/.termlab/labs/m07_l02/docs/02.txt",
+      "printf 'c\\n' > ~/.termlab/labs/m07_l02/docs/03.txt",
+      "printf '#!/usr/bin/env bash\\nset -e\\necho \"check ok: $(date +%Y)\"\\n' > ~/.termlab/labs/m07_l02/check.sh",
+      "chmod +x ~/.termlab/labs/m07_l02/check.sh"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "命令替换生成带日期的文件 ($(date))",
+      "instruction": "备份文件常需要带上当天日期。使用 `$(...)` 可以把命令结果嵌入字符串，请执行 `touch \"backup_$(date +%Y%m%d).log\"`。",
+      "commandSyntax": {
+        "command": "touch \"backup_$(date +%Y%m%d).log\"",
+        "summary": "用 $(date +%Y%m%d) 动态拼接今日日期作为文件名",
+        "parts": [
+          { "token": "$(...)", "desc": "命令替换，先执行括号内命令再把结果填回此处" },
+          { "token": "date +%Y%m%d", "desc": "按 YYYYMMDD 格式输出当前日期" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：touch \"backup_$(date +%Y%m%d).log\""
+      ],
+      "exampleCommand": "touch \"backup_$(date +%Y%m%d).log\"",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "ls {{LAB_DIR}}/backup_20*.log >/dev/null 2>&1",
+        "expectExitCode": 0,
+        "failureHint": "未检测到 backup_YYYYMMDD.log 文件，请执行 touch \"backup_$(date +%Y%m%d).log\"。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "带今日日期戳的备份文件已自动生成！"
+      },
+      "successMessage": "命令替换 $(...) 是写自动化脚本的基石！"
+    },
+    {
+      "id": "step_2",
+      "title": "用 for 循环批量处理文件 (for ... in)",
+      "instruction": "需要对一批文件统一加后缀或改名时，用一行 `for` 循环最快。请把 `docs/*.txt` 批量备份为 `.bak`：`for f in docs/*.txt; do cp \"$f\" \"$f.bak\"; done`。",
+      "commandSyntax": {
+        "command": "for f in docs/*.txt; do cp \"$f\" \"$f.bak\"; done",
+        "summary": "遍历匹配通配符的每个文件并逐一复制出 .bak 备份",
+        "parts": [
+          { "token": "for f in docs/*.txt;", "desc": "依次把每个匹配路径赋值给变量 f" },
+          { "token": "do ...; done", "desc": "循环体开始与结束标志" },
+          { "token": "\"$f\"", "desc": "加双引号防止文件名含空格时出错" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：for f in docs/*.txt; do cp \"$f\" \"$f.bak\"; done"
+      ],
+      "exampleCommand": "for f in docs/*.txt; do cp \"$f\" \"$f.bak\"; done",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -f {{LAB_DIR}}/docs/01.txt.bak && test -f {{LAB_DIR}}/docs/02.txt.bak && test -f {{LAB_DIR}}/docs/03.txt.bak",
+        "expectExitCode": 0,
+        "failureHint": "docs 下尚未生成全部 .txt.bak 备份文件，请检查 for 循环命令。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "一行 for 循环完成了 3 个文件的批量备份！"
+      },
+      "successMessage": "批量循环处理成功！"
+    },
+    {
+      "id": "step_3",
+      "title": "上线前静默检查脚本语法 (bash -n)",
+      "instruction": "直接运行写好的运维脚本有风险，先用 `bash -n`（noexec）只检查语法不实际执行。请执行 `bash -n check.sh && ./check.sh`。",
+      "commandSyntax": {
+        "command": "bash -n check.sh && ./check.sh",
+        "summary": "先做语法预检（-n 不执行），无误后再运行脚本",
+        "parts": [
+          { "token": "bash -n", "desc": "noexec，仅解析检查脚本语法错误，不执行任何命令" },
+          { "token": "&& ./check.sh", "desc": "语法检查通过后再真正执行脚本" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：bash -n check.sh && ./check.sh"
+      ],
+      "exampleCommand": "bash -n check.sh && ./check.sh",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "bash\\s+-n\\s+check\\.sh",
+            "requireZeroExit": true,
+            "failureHint": "请使用 bash -n check.sh 检查脚本语法。"
+          },
+          {
+            "type": "output_match",
+            "contains": "check ok:",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["check ok:"],
+        "caption": "bash -n 语法预检通过并成功执行！提示：bash -x 可逐行打印调试过程。"
+      },
+      "successMessage": "恭喜完成本课！养成 bash -n 先检后跑的好习惯能避开大量线上事故。"
+    }
+  ]
+}

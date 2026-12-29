@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "id": "m11_l02_mysql_crud_sandbox",
+  "moduleId": "module_11_mysql",
+  "title": "MySQL 建库建表与增删改查实战",
+  "subtitle": "在专属练习库 termlab_demo 中掌握 -D 参数与 CREATE / INSERT / SELECT / UPDATE",
+  "estimatedMinutes": 7,
+  "difficulty": "intermediate",
+  "commandsCovered": ["mysql -D", "CREATE TABLE", "INSERT", "SELECT WHERE", "UPDATE"],
+  "labConfig": {
+    "workspaceName": "m11_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m11_l02",
+      "mkdir -p ~/.termlab/labs/m11_l02"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "创建专属练习数据库 (CREATE DATABASE)",
+      "instruction": "为避免影响业务数据，先创建隔离的练习库 `termlab_demo`：`mysql -e \"CREATE DATABASE IF NOT EXISTS termlab_demo; SHOW DATABASES LIKE 'termlab_demo';\"`。",
+      "commandSyntax": {
+        "command": "mysql -e \"CREATE DATABASE IF NOT EXISTS termlab_demo; SHOW DATABASES LIKE 'termlab_demo';\"",
+        "summary": "幂等创建练习库 termlab_demo 并确认存在",
+        "parts": [
+          { "token": "IF NOT EXISTS", "desc": "如果库已存在则不报错，脚本中强烈推荐加上" },
+          { "token": "SHOW DATABASES LIKE", "desc": "按名称模式过滤确认目标库已创建" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "点击「填入示范命令」再回车即可（如需密码请加上 -u root -p密码）。"
+      ],
+      "exampleCommand": "mysql -e \"CREATE DATABASE IF NOT EXISTS termlab_demo; SHOW DATABASES LIKE 'termlab_demo';\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*CREATE\\s+DATABASE.*termlab_demo",
+            "requireZeroExit": true,
+            "failureHint": "请创建 termlab_demo 数据库。"
+          },
+          {
+            "type": "output_match",
+            "contains": "termlab_demo",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["termlab_demo"],
+        "caption": "隔离练习库 termlab_demo 已创建完成！"
+      },
+      "successMessage": "练习库创建成功！"
+    },
+    {
+      "id": "step_2",
+      "title": "指定库并创建数据表 (mysql -D & CREATE TABLE)",
+      "instruction": "使用 `-D termlab_demo` 直接指定默认数据库，然后创建 `users` 表并查看表列表：`mysql -D termlab_demo -e \"DROP TABLE IF EXISTS users; CREATE TABLE users (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50), role VARCHAR(30)); SHOW TABLES;\"`。",
+      "commandSyntax": {
+        "command": "mysql -D termlab_demo -e \"DROP TABLE IF EXISTS users; CREATE TABLE users (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50), role VARCHAR(30)); SHOW TABLES;\"",
+        "summary": "通过 -D 参数选中目标库并创建 users 表",
+        "parts": [
+          { "token": "-D termlab_demo", "desc": "database，指定本次连接的默认数据库" },
+          { "token": "PRIMARY KEY AUTO_INCREMENT", "desc": "自增主键字段" },
+          { "token": "SHOW TABLES;", "desc": "列出当前库下的全部数据表" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "点击「填入示范命令」并回车（如需密码请补充 -u/-p）。"
+      ],
+      "exampleCommand": "mysql -D termlab_demo -e \"DROP TABLE IF EXISTS users; CREATE TABLE users (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50), role VARCHAR(30)); SHOW TABLES;\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*-D\\s+termlab_demo.*CREATE\\s+TABLE\\s+.*users",
+            "requireZeroExit": true,
+            "failureHint": "请使用 -D termlab_demo 创建 users 表。"
+          },
+          {
+            "type": "output_match",
+            "contains": "users",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["Tables_in_termlab_demo", "users"],
+        "caption": "数据表 users 已在 termlab_demo 库中创建成功！"
+      },
+      "successMessage": "建表成功！"
+    },
+    {
+      "id": "step_3",
+      "title": "批量插入记录并查询 (INSERT & SELECT)",
+      "instruction": "向 `users` 表插入两条记录并用 `SELECT *` 查看：`mysql -D termlab_demo -e \"INSERT INTO users (name, role) VALUES ('alice', 'dev'), ('bob', 'ops'); SELECT * FROM users;\"`。",
+      "commandSyntax": {
+        "command": "mysql -D termlab_demo -e \"INSERT INTO users (name, role) VALUES ('alice', 'dev'), ('bob', 'ops'); SELECT * FROM users;\"",
+        "summary": "批量插入两条记录并查询全表内容",
+        "parts": [
+          { "token": "INSERT INTO ... VALUES", "desc": "支持单条或逗号分隔的多条批量写入" },
+          { "token": "SELECT * FROM users", "desc": "查询表中全部列（线上大表务必加 LIMIT）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "点击「填入示范命令」并回车。"
+      ],
+      "exampleCommand": "mysql -D termlab_demo -e \"INSERT INTO users (name, role) VALUES ('alice', 'dev'), ('bob', 'ops'); SELECT * FROM users;\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*INSERT\\s+INTO\\s+users",
+            "requireZeroExit": true
+          },
+          {
+            "type": "output_match",
+            "contains": "alice",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["alice", "dev", "bob", "ops"],
+        "caption": "alice 和 bob 两条记录已写入并查询展示！"
+      },
+      "successMessage": "写入与查询成功！"
+    },
+    {
+      "id": "step_4",
+      "title": "带 WHERE 条件更新数据 (UPDATE ... WHERE)",
+      "instruction": "切记 `UPDATE` / `DELETE` 永远必须带 `WHERE` 条件！请将 `alice` 的角色更新为 `lead`：`mysql -D termlab_demo -e \"UPDATE users SET role='lead' WHERE name='alice'; SELECT * FROM users WHERE name='alice';\"`。",
+      "commandSyntax": {
+        "command": "mysql -D termlab_demo -e \"UPDATE users SET role='lead' WHERE name='alice'; SELECT * FROM users WHERE name='alice';\"",
+        "summary": "精准更新满足 WHERE 条件的行并复核结果",
+        "parts": [
+          { "token": "UPDATE users SET ...", "desc": "修改指定字段值" },
+          { "token": "WHERE name='alice'", "desc": "严格限定更新范围，漏写会改掉整张表！" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "点击「填入示范命令」并回车。"
+      ],
+      "exampleCommand": "mysql -D termlab_demo -e \"UPDATE users SET role='lead' WHERE name='alice'; SELECT * FROM users WHERE name='alice';\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*UPDATE\\s+users.*WHERE",
+            "requireZeroExit": true,
+            "failureHint": "请执行带 WHERE 条件的 UPDATE 语句。"
+          },
+          {
+            "type": "output_match",
+            "contains": "lead",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["alice", "lead"],
+        "caption": "alice 的 role 已精准更新为 lead，bob 未受影响！"
+      },
+      "successMessage": "恭喜完成 MySQL 增删改查实战！"
+    }
+  ]
+}

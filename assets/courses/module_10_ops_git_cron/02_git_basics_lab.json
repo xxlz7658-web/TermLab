@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "m10_l02_git_basics_lab",
+  "moduleId": "module_10_ops_git_cron",
+  "title": "服务器上的 Git 版本管理基础",
+  "subtitle": "掌握 git init、status、add、commit -m 与 git log --oneline 核心工作流",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "commandsCovered": ["git init", "git add", "git commit -m", "git log --oneline"],
+  "labConfig": {
+    "workspaceName": "m10_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m10_l02",
+      "mkdir -p ~/.termlab/labs/m10_l02",
+      "printf 'print(\"hello termlab\")\\n' > ~/.termlab/labs/m10_l02/app.py"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "初始化 Git 仓库 (git init)",
+      "instruction": "在当前练习目录初始化一个全新的 Git 仓库，并设置本仓库局部提交人信息：`git init && git config user.name \"TermLab\" && git config user.email \"lab@termlab.local\"`。",
+      "commandSyntax": {
+        "command": "git init && git config user.name \"TermLab\" && git config user.email \"lab@termlab.local\"",
+        "summary": "创建 .git 版本库并配置当前仓库的提交作者信息",
+        "parts": [
+          { "token": "git init", "desc": "在当前目录创建 .git 仓库" },
+          { "token": "git config user.name / email", "desc": "设置局部提交身份（不加 --global 仅影响当前仓库）" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "点击「填入示范命令」再回车即可快速完成初始化。"
+      ],
+      "exampleCommand": "git init && git config user.name \"TermLab\" && git config user.email \"lab@termlab.local\"",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -d {{LAB_DIR}}/.git",
+        "expectExitCode": 0,
+        "failureHint": "当前目录尚未初始化 .git 仓库，请先执行 git init。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "隐藏目录 .git 已创建，当前目录已成为 Git 仓库！"
+      },
+      "successMessage": "仓库初始化成功！"
+    },
+    {
+      "id": "step_2",
+      "title": "查看状态并将文件加入暂存区 (git add)",
+      "instruction": "使用 `git add app.py` 把未追踪的 `app.py` 放入暂存区（Staging Area），准备提交。",
+      "commandSyntax": {
+        "command": "git add app.py",
+        "summary": "将指定文件加入 Git 暂存区（git add . 可添加全部变更）",
+        "parts": [
+          { "token": "git add", "desc": "将工作区改动加入暂存区" },
+          { "token": "app.py", "desc": "要暂存的文件名" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：git add app.py"
+      ],
+      "exampleCommand": "git add app.py",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "git -C {{LAB_DIR}} status --porcelain | grep -q '^A  app.py$'",
+        "expectExitCode": 0,
+        "failureHint": "app.py 尚未进入暂存区，请执行 git add app.py。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["app.py"],
+        "caption": "app.py 已进入暂存区（状态 A = Added）！"
+      },
+      "successMessage": "文件已暂存！"
+    },
+    {
+      "id": "step_3",
+      "title": "提交第一个版本 (git commit -m)",
+      "instruction": "用 `-m` 参数附带清晰的提交说明创建版本快照：`git commit -m \"feat: add app.py\"`。",
+      "commandSyntax": {
+        "command": "git commit -m \"feat: add app.py\"",
+        "summary": "将暂存区内容正式提交为一个新的 Git Commit",
+        "parts": [
+          { "token": "git commit", "desc": "创建版本提交" },
+          { "token": "-m \"...\"", "desc": "message，内联填写本次提交说明" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：git commit -m \"feat: add app.py\""
+      ],
+      "exampleCommand": "git commit -m \"feat: add app.py\"",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "git -C {{LAB_DIR}} rev-parse --verify HEAD >/dev/null 2>&1",
+        "expectExitCode": 0,
+        "failureHint": "尚未产生有效提交，请执行 git commit -m \"feat: add app.py\"。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["feat: add app.py", "1 file changed"],
+        "caption": "首个 Commit 已写入 Git 版本历史！"
+      },
+      "successMessage": "提交成功！现在用精简格式查看提交历史。"
+    },
+    {
+      "id": "step_4",
+      "title": "单行精简查看提交历史 (git log --oneline)",
+      "instruction": "默认 `git log` 信息太长，日常最常用 `--oneline` 每条提交占一行（搭配 `-n 5` 限制条数）。请执行 `git log --oneline -n 5`。",
+      "commandSyntax": {
+        "command": "git log --oneline -n 5",
+        "summary": "以短哈希 + 标题的单行格式查看最近 5 条提交记录",
+        "parts": [
+          { "token": "--oneline", "desc": "每个 Commit 压缩为一行显示" },
+          { "token": "-n 5", "desc": "仅展示最近 5 条记录" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：git log --oneline -n 5"
+      ],
+      "exampleCommand": "git log --oneline -n 5",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^git\\s+log\\s+.*--oneline",
+            "requireZeroExit": true,
+            "failureHint": "请执行 git log --oneline -n 5。"
+          },
+          {
+            "type": "output_match",
+            "contains": "app.py",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["feat: add app.py"],
+        "caption": "清晰干净的单行历史视图！进阶还可以试 git log --oneline --graph。"
+      },
+      "successMessage": "恭喜完成第二阶段全部课程模块！"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "m08_l02_curl_http_debug",
+  "moduleId": "module_08_network_advanced",
+  "title": "curl 接口调试与 HTTP 拨测参数",
+  "subtitle": "掌握 curl -I、-sL -o 与 -w 状态码/耗时统计，命令行秒测接口",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "commandsCovered": ["curl -I", "curl -sL -o", "curl -w"],
+  "labConfig": {
+    "workspaceName": "m08_l02",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m08_l02",
+      "mkdir -p ~/.termlab/labs/m08_l02"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "仅查看 HTTP 响应头 (curl -I)",
+      "instruction": "排查 301/404/502 或缓存头时不需要下载整个网页，用 `-I` 只发 HEAD 请求查看响应头。请执行 `curl -I https://www.baidu.com`。",
+      "commandSyntax": {
+        "command": "curl -I https://www.baidu.com",
+        "summary": "仅请求并打印 HTTP 响应状态行与 Header（不下载正文）",
+        "parts": [
+          { "token": "curl", "desc": "命令行 HTTP/HTTPS 请求神器" },
+          { "token": "-I", "desc": "大写 -I (--head)，只获取响应头" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "注意是大写 -I。",
+        "输入：curl -I https://www.baidu.com"
+      ],
+      "exampleCommand": "curl -I https://www.baidu.com",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^curl\\s+.*-I",
+            "requireZeroExit": true,
+            "failureHint": "请使用 curl -I <URL> 查看 HTTP 响应头。"
+          },
+          {
+            "type": "output_match",
+            "contains": "HTTP/",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["HTTP/", "200", "Content-Type", "Server"],
+        "caption": "瞬间拿到了 HTTP 状态码和响应头信息！"
+      },
+      "successMessage": "响应头探测成功！"
+    },
+    {
+      "id": "step_2",
+      "title": "静默下载并跟随重定向 (curl -sL -o)",
+      "instruction": "在脚本中下载文件常用 `-s`（静默不显示进度条）、`-L`（自动跟随 301/302 重定向）、`-o`（指定保存文件名）。请执行 `curl -sL -o index.html https://www.baidu.com`。",
+      "commandSyntax": {
+        "command": "curl -sL -o index.html https://www.baidu.com",
+        "summary": "静默请求、自动跟随重定向并将响应体保存到 index.html",
+        "parts": [
+          { "token": "-s", "desc": "silent，隐藏进度条输出" },
+          { "token": "-L", "desc": "location，遇到 301/302 自动跳转" },
+          { "token": "-o index.html", "desc": "output，指定本地保存路径" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：curl -sL -o index.html https://www.baidu.com"
+      ],
+      "exampleCommand": "curl -sL -o index.html https://www.baidu.com",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -s {{LAB_DIR}}/index.html",
+        "expectExitCode": 0,
+        "failureHint": "index.html 尚未下载成功或为空，请执行 curl -sL -o index.html https://www.baidu.com。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "目标页面已静默下载并保存为 index.html！"
+      },
+      "successMessage": "下载参数组合掌握！"
+    },
+    {
+      "id": "step_3",
+      "title": "一行探测状态码与总耗时 (curl -w)",
+      "instruction": "做健康检查和接口拨测时，用 `-o /dev/null` 丢弃正文并用 `-w` 格式化打印状态码与耗时。请执行 `curl -s -o /dev/null -w \"%{http_code} %{time_total}s\\n\" https://www.baidu.com`。",
+      "commandSyntax": {
+        "command": "curl -s -o /dev/null -w \"%{http_code} %{time_total}s\\n\" https://www.baidu.com",
+        "summary": "丢弃响应正文，仅输出 HTTP 状态码与请求总耗时",
+        "parts": [
+          { "token": "-o /dev/null", "desc": "将响应体写入黑洞设备丢弃" },
+          { "token": "-w", "desc": "write-out，自定义输出状态码 %{http_code} 与耗时 %{time_total}" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：curl -s -o /dev/null -w \"%{http_code} %{time_total}s\\n\" https://www.baidu.com"
+      ],
+      "exampleCommand": "curl -s -o /dev/null -w \"%{http_code} %{time_total}s\\n\" https://www.baidu.com",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^curl\\s+.*-w\\s+.*http_code",
+            "requireZeroExit": true,
+            "failureHint": "请使用 curl -w 打印 %{http_code}。"
+          },
+          {
+            "type": "output_match",
+            "regex": "\\b[23]\\d{2}\\b",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["200", "301", "302", "s"],
+        "caption": "线上监控探活与慢接口排查的黄金命令！"
+      },
+      "successMessage": "恭喜完成 curl 拨测课！日常发 POST JSON 还可以搭配 -X POST -H 'Content-Type: application/json' -d '{}'。"
+    }
+  ]
+}

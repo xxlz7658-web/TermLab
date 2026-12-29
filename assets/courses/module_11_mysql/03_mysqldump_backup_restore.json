@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "m11_l03_mysqldump_backup_restore",
+  "moduleId": "module_11_mysql",
+  "title": "MySQL 备份导出、恢复与脚本批处理",
+  "subtitle": "掌握 mysqldump 逻辑备份、< 输入重定向恢复与 mysql -N -B 纯数值输出",
+  "estimatedMinutes": 6,
+  "difficulty": "advanced",
+  "commandsCovered": ["mysqldump", "mysql <", "mysql -N -B"],
+  "labConfig": {
+    "workspaceName": "m11_l03",
+    "setupCommands": [
+      "rm -rf ~/.termlab/labs/m11_l03",
+      "mkdir -p ~/.termlab/labs/m11_l03"
+    ],
+    "cleanupOnFinish": false
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "导出数据库为 SQL 备份文件 (mysqldump)",
+      "instruction": "上线变更前务必先备份！使用 `mysqldump` 配合重定向 `>` 导出 `termlab_demo` 库：`mysqldump termlab_demo > termlab_demo.sql`（生产 InnoDB 库建议加 `--single-transaction` 避免锁表）。",
+      "commandSyntax": {
+        "command": "mysqldump termlab_demo > termlab_demo.sql",
+        "summary": "将指定数据库的表结构和数据导出为可重放的 SQL 文本文件",
+        "parts": [
+          { "token": "mysqldump", "desc": "MySQL 官方逻辑备份工具" },
+          { "token": "termlab_demo", "desc": "要备份的源数据库名" },
+          { "token": "> termlab_demo.sql", "desc": "将导出的 SQL 语句保存到本地文件" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "请确保已先完成上一课创建了 termlab_demo 库。",
+        "输入：mysqldump termlab_demo > termlab_demo.sql（如需密码加 -u/-p）"
+      ],
+      "exampleCommand": "mysqldump termlab_demo > termlab_demo.sql",
+      "verification": {
+        "type": "remote_probe",
+        "probeCommand": "test -s {{LAB_DIR}}/termlab_demo.sql && grep -q 'CREATE TABLE' {{LAB_DIR}}/termlab_demo.sql",
+        "expectExitCode": 0,
+        "failureHint": "termlab_demo.sql 未生成或为空，请执行 mysqldump termlab_demo > termlab_demo.sql。"
+      },
+      "effectVisualizer": {
+        "type": "directory_tree_diff",
+        "caption": "termlab_demo 的完整结构与数据已备份至 termlab_demo.sql！"
+      },
+      "successMessage": "逻辑备份完成！"
+    },
+    {
+      "id": "step_2",
+      "title": "使用输入重定向恢复到新库 (mysql <)",
+      "instruction": "把刚才的备份恢复到一个全新的库 `termlab_restore`，验证备份可用：`mysql -e \"CREATE DATABASE IF NOT EXISTS termlab_restore;\" && mysql termlab_restore < termlab_demo.sql`。",
+      "commandSyntax": {
+        "command": "mysql -e \"CREATE DATABASE IF NOT EXISTS termlab_restore;\" && mysql termlab_restore < termlab_demo.sql",
+        "summary": "创建目标库并通过输入重定向 < 导入 SQL 备份文件",
+        "parts": [
+          { "token": "< termlab_demo.sql", "desc": "输入重定向，将 SQL 文件逐行喂给 mysql 客户端执行恢复" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "点击「填入示范命令」并回车（如需密码请补充 -u/-p）。"
+      ],
+      "exampleCommand": "mysql -e \"CREATE DATABASE IF NOT EXISTS termlab_restore;\" && mysql termlab_restore < termlab_demo.sql",
+      "verification": {
+        "type": "command_match",
+        "pattern": "mysql\\s+.*termlab_restore\\s*<\\s*termlab_demo\\.sql",
+        "requireZeroExit": true,
+        "failureHint": "请使用 mysql termlab_restore < termlab_demo.sql 恢复备份。"
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["termlab_restore", "termlab_demo.sql"],
+        "caption": "备份文件已成功还原到新库 termlab_restore！"
+      },
+      "successMessage": "数据库恢复演练成功！"
+    },
+    {
+      "id": "step_3",
+      "title": "脚本友好的纯文本输出模式 (mysql -N -B)",
+      "instruction": "在 Shell 监控脚本中提取 SQL 数值时，不需要表格边框和列名。使用 `-N`（跳过表头）+ `-B`（批处理 Tab 分隔）：`mysql -N -B -D termlab_restore -e \"SELECT COUNT(*) FROM users;\"`。",
+      "commandSyntax": {
+        "command": "mysql -N -B -D termlab_restore -e \"SELECT COUNT(*) FROM users;\"",
+        "summary": "以无表头、无边框的纯净格式输出查询结果，方便管道与脚本解析",
+        "parts": [
+          { "token": "-N", "desc": "skip-column-names，隐藏列名表头" },
+          { "token": "-B", "desc": "batch，禁用 ASCII 表格框线，用 Tab 分隔列" }
+        ]
+      },
+      "expectedWorkingDir": ".",
+      "hints": [
+        "输入：mysql -N -B -D termlab_restore -e \"SELECT COUNT(*) FROM users;\""
+      ],
+      "exampleCommand": "mysql -N -B -D termlab_restore -e \"SELECT COUNT(*) FROM users;\"",
+      "verification": {
+        "type": "composite",
+        "operator": "all",
+        "rules": [
+          {
+            "type": "command_match",
+            "pattern": "^mysql\\s+.*(-N.*-B|-B.*-N|-NB|-BN).*SELECT\\s+COUNT",
+            "requireZeroExit": true,
+            "failureHint": "请同时使用 -N 和 -B 参数查询 COUNT(*)。"
+          },
+          {
+            "type": "output_match",
+            "regex": "^[0-9]+$",
+            "requireZeroExit": true
+          }
+        ]
+      },
+      "effectVisualizer": {
+        "type": "output_highlight",
+        "highlightTerms": ["2"],
+        "caption": "干净地输出了纯数字 2！无边框无表头，可直接交给 awk / 监控告警脚本。"
+      },
+      "successMessage": "恭喜完成 MySQL 数据库命令行实战模块！"
+    }
+  ]
+}
